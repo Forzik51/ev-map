@@ -6,3 +6,5 @@
 *.key
 storage/
 deploy/lightsail/local/
+
+/tmp/
