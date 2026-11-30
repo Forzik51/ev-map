@@ -1,71 +1,24 @@
 package feature.chat.ui
 
+import androidx.compose.ui.res.stringResource
+import com.evmap.mobileapp.R
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.evmap.mobileapp.core.ui.model.ChatsUiState
-import core.designsystem.AppTheme
 import core.designsystem.Spacing
-import core.ui.components.AppBottomBar
-import core.ui.model.ChatUi
+import core.ui.components.*
 import feature.chat.ui.components.ChatRow
-
-
-
-@Preview(showBackground = true, widthDp = 412, heightDp = 892)
-@Composable
-private fun ChatsScreenPreview() {
-    // --- sample items ---
-    val sampleItems = listOf(
-        ChatUi(
-            id = "1",
-            avatarUrl = null,
-            name = "Alice",
-            lastMessage = "See you soon!",
-            lastMessageTime = "12:45",
-            unreadCount = 2
-        ),
-        ChatUi(
-            id = "2",
-            avatarUrl = null,
-            name = "Bob",
-            lastMessage = "Thanks!",
-            lastMessageTime = "11:03",
-            unreadCount = 0
-        )
-    )
-
-    // --- sample UI state ---
-    val ui = ChatsUiState(
-        items = sampleItems,
-        selection = setOf("2"),
-        isSelecting = false
-    )
-
-    AppTheme {
-        ChatsScreen(
-            ui = ui,
-            onOpenChat = {},
-            onEnterSelectMode = {},
-            onToggleSelect = {},
-            onDeleteSelected = {},
-            onExitSelectMode = {},
-            currentRoute = "chats",
-            onNavigate = {},
-            modifier = Modifier
-        )
-    }
-}
+import feature.explore.ExploreFeature
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,131 +36,74 @@ fun ChatsScreen(
     error: String? = null,
     onRetry: () -> Unit = {},
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var unreadOnly by rememberSaveable { mutableStateOf(false) }
+    val visible = ui.items.filter {
+        (!unreadOnly || it.unreadCount > 0) &&
+            (it.name.contains(query, true) || it.lastMessage.orEmpty().contains(query, true))
+    }
     Scaffold(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
+        modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = {
-                    Text("Chats")
-                },
+                title = { Text(if (ui.isSelecting) "Select chats" else "Chats", style = MaterialTheme.typography.headlineLarge) },
                 navigationIcon = {
-                    if (ui.isSelecting) {
-                        IconButton(onClick = onExitSelectMode) {
-                            Icon(
-                                imageVector = Icons.Default.ArrowBack,
-                                contentDescription = "Exit selection mode"
-                            )
-                        }
-                    }
+                    if (ui.isSelecting) IconButton(onClick = onExitSelectMode) { AppIcon(AppSymbol.Back, "Exit selection mode") }
                 },
                 actions = {
-                    // Trash icon remains visible always
-                    IconButton(onClick = onEnterSelectMode) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = "Select chats to delete"
-                        )
-                    }
-                    
-                    if (ui.isSelecting) {
-                        IconButton(onClick = onExitSelectMode) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Close selection mode"
-                            )
-                        }
+                    if (!ui.isSelecting) {
+                        IconButton(onClick = { onNavigate(ExploreFeature.peopleRoute()) }) { AppIcon(AppSymbol.Create, "New message") }
+                        IconButton(onClick = onEnterSelectMode) { AppIcon(AppSymbol.More, "Select chats") }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
             )
         },
-        bottomBar = {
-            AppBottomBar(
-                currentRoute = currentRoute,
-                onNavigate = onNavigate
-            )
-        }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            // Delete button bubble (sticky under app bar) - shown when in selection mode
+        bottomBar = { AppBottomBar(currentRoute, onNavigate) },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
             if (ui.isSelecting) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    tonalElevation = 2.dp
+                AppButton(
+                    onClick = onDeleteSelected, enabled = ui.selection.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = 8.dp),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(Spacing.m),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Button(
-                            onClick = onDeleteSelected,
-                            enabled = ui.selection.isNotEmpty(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(Spacing.xs))
-                            Text("Delete")
-                        }
-                    }
+                    Icon(Icons.Default.Delete, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.ui_delete_selected_8516a))
+                }
+            } else {
+                SearchField(query, { query = it }, "Search conversations",
+                    modifier = Modifier.padding(horizontal = Spacing.m))
+                Row(Modifier.padding(horizontal = Spacing.m, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CategoryChip("All", !unreadOnly, { unreadOnly = false })
+                    CategoryChip("Unread", unreadOnly, { unreadOnly = true })
                 }
             }
-
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (error != null) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.m), verticalAlignment = Alignment.CenterVertically) {
                     Text(error, Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = onRetry) { Text("Retry") }
+                    TextButton(onClick = onRetry) { Text(stringResource(R.string.form_retry_9f5cd8)) }
                 }
-            } else if (!loading && ui.items.isEmpty()) {
-                Text("No chats yet", Modifier.padding(Spacing.m))
             }
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(Spacing.m),
-                verticalArrangement = Arrangement.spacedBy(Spacing.s)
-            ) {
-                items(ui.items) { item ->
-                    ChatRow(
-                        avatarUrl = item.avatarUrl,
-                        name = item.name,
-                        lastText = item.lastMessage ?: "",
-                        time = item.lastMessageTime,
-                        unreadCount = item.unreadCount,
-                        selected = ui.selection.contains(item.id),
-                        selectionMode = ui.isSelecting,
-                        onClick = { 
-                            if (ui.isSelecting) {
-                                onToggleSelect(item.id)
-                            } else {
-                                onOpenChat(item.id)
-                            }
+            if (!loading && error == null && visible.isEmpty()) {
+                Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AppIcon(AppSymbol.Chats, size = 36.dp, tint = MaterialTheme.colorScheme.primary)
+                    Text(if (ui.items.isEmpty()) "No chats yet" else "No matching conversations", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.ui_find_someone_and_start_a_conversation_549f6), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    AppOutlinedButton(onClick = { onNavigate(ExploreFeature.peopleRoute()) }) { Text(stringResource(R.string.ui_find_people_b0778)) }
+                }
+            }
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = Spacing.m, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(visible, key = { it.id }) { item ->
+                    ChatRow(item.avatarUrl, item.name, item.lastMessage.orEmpty(), item.lastMessageTime, item.unreadCount,
+                        selected = item.id in ui.selection, selectionMode = ui.isSelecting,
+                        onClick = { if (ui.isSelecting) onToggleSelect(item.id) else onOpenChat(item.id) },
+                        onLongPress = {
+                            if (!ui.isSelecting) { onEnterSelectMode(); onToggleSelect(item.id) }
                         },
-                        onLongPress = { 
-                            if (!ui.isSelecting) {
-                                onEnterSelectMode()
-                            }
-                        },
-                        onToggleSelect = { onToggleSelect(item.id) }
-                    )
+                        onToggleSelect = { onToggleSelect(item.id) })
                 }
             }
         }

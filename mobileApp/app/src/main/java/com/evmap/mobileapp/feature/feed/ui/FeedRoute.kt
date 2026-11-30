@@ -1,6 +1,10 @@
 package com.evmap.mobileapp.feature.feed.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.res.stringResource
+import com.evmap.mobileapp.R
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,7 +37,6 @@ import androidx.paging.compose.itemKey
 import com.evmap.mobileapp.feature.events.data.eventError
 import core.designsystem.Spacing
 import core.ui.components.AppBottomBar
-import core.ui.components.SearchField
 import core.ui.model.FeedItemUi
 import feature.events.ui.components.EventCard
 
@@ -45,28 +48,21 @@ fun FeedRoute(
     onOpenSearch: (String) -> Unit,
     onOpenCatalog: () -> Unit,
     onNavigate: (String) -> Unit,
-    vm: FeedViewModel = hiltViewModel()
+    vm: FeedViewModel = hiltViewModel(),
+    onOpenFilters: () -> Unit = { onOpenSearch("") },
+    onOpenCategory: (Long) -> Unit = { onOpenFilters() },
 ) {
     val paging = vm.feed.collectAsLazyPagingItems()
+    val categories by vm.categories.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
 
     Scaffold(
         bottomBar = { AppBottomBar(currentRoute = currentRoute, onNavigate = onNavigate) }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            SearchField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = "Search events or users",
-                onSearch = { onOpenSearch(query) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.m)
-            )
-            TextButton(
-                onClick = onOpenCatalog,
-                modifier = Modifier.padding(horizontal = Spacing.m),
-            ) {
-                Text("All events")
-            }
+            FeedHeader(query, { query = it }, categories,
+                onSearch = { onOpenSearch(query) }, onFilters = onOpenFilters,
+                onCategory = onOpenCategory, onMap = { onNavigate("map") }, onCatalog = onOpenCatalog)
             FeedEvents(paging, onOpenItem, Modifier.weight(1f), onSaveItem)
         }
     }
@@ -118,7 +114,7 @@ internal fun FeedEvents(
                             when (refresh) {
                                 LoadState.Loading -> CircularProgressIndicator()
                                 is LoadState.Error -> FeedLoadError(refresh.error, paging::retry)
-                                is LoadState.NotLoading -> Text("No events yet")
+                                is LoadState.NotLoading -> Text(stringResource(R.string.form_no_events_yet_81ab95))
                             }
                         }
                     }
@@ -149,6 +145,6 @@ private fun FeedLoadError(error: Throwable, onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(message, color = MaterialTheme.colorScheme.error)
-        TextButton(onClick = onRetry) { Text("Retry") }
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.form_retry_9f5cd8)) }
     }
 }

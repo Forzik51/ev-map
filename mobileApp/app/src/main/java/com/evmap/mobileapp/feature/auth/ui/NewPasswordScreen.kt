@@ -52,7 +52,7 @@ fun NewPasswordScreen(
             text = stringResource(R.string.form_new_password_d850ee),
             style = MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Start,
             modifier = Modifier.fillMaxWidth()
             //modifier = Modifier.align(Alignment.CenterHorizontally)
         )
@@ -62,7 +62,7 @@ fun NewPasswordScreen(
             text = stringResource(R.string.form_create_new_password_6c752f),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Start,
             modifier = Modifier.fillMaxWidth()
             //modifier = Modifier.align(Alignment.CenterHorizontally)
         )

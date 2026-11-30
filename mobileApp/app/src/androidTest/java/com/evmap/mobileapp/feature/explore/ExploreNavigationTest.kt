@@ -54,7 +54,7 @@ class ExploreNavigationTest {
                     val query = "музика & # %2F + ?"
                     val searchField = compose.onNode(hasSetTextAction())
                     searchField.performTextInput(query)
-                    compose.onNodeWithContentDescription("Search").performClick()
+                    searchField.performImeAction()
                     awaitText("Matching event")
                     searchField.assertTextContains(query)
                     assertEquals(query, fixture.searches.last().queryParameter("query"))
@@ -62,7 +62,6 @@ class ExploreNavigationTest {
                     compose.onNodeWithContentDescription("Filters").performClick()
                     compose.onNodeWithText("Relevance").performClick()
                     compose.onNodeWithText("Rating").performClick()
-                    compose.onNodeWithText("All categories").performClick()
                     awaitText("Music")
                     compose.onNodeWithText("Music").performClick()
                     compose.onNodeWithText("Apply").performClick()
@@ -72,7 +71,7 @@ class ExploreNavigationTest {
                     assertEquals("rating", filtered.queryParameter("sort"))
                     assertEquals(listOf("7"), filtered.queryParameterValues("categoryIds"))
 
-                    compose.onNodeWithText("Users").performClick()
+                    compose.onNodeWithText("People").performClick()
                     awaitText("alice")
                     assertEquals(setOf("query", "type", "limit"), fixture.searches.last().queryParameterNames)
                     compose.onNodeWithContentDescription("Back").performClick()

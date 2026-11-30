@@ -1,6 +1,9 @@
 package com.evmap.mobileapp.feature.saved
 
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -54,7 +57,7 @@ class SavedListsNavigationTest {
                     awaitText("No saved lists yet")
                     compose.onNodeWithContentDescription("Create list").performClick()
                     enterName("Weekend")
-                    compose.onNodeWithText("Create").performClick()
+                    compose.onNode(hasText("Create") and hasAnyAncestor(isDialog())).performClick()
                     awaitText("Weekend")
 
                     backToFeed()
@@ -86,7 +89,7 @@ class SavedListsNavigationTest {
 
                     compose.onNodeWithContentDescription("Manage list").performClick()
                     compose.onNodeWithText("Delete list").performClick()
-                    awaitText("Delete list?")
+                    awaitText("Delete this list?")
                     compose.onNodeWithText("Delete").performClick()
                     awaitText("No saved lists yet")
 
@@ -95,7 +98,7 @@ class SavedListsNavigationTest {
                     awaitText("Create a list to save this event.")
                     compose.onNodeWithText("Create list").performClick()
                     enterName("From picker")
-                    compose.onNodeWithText("Create").performClick()
+                    compose.onNode(hasText("Create") and hasAnyAncestor(isDialog())).performClick()
                     awaitText("From picker")
                     compose.onNodeWithText("From picker").performClick()
                     awaitText("Added to From picker")
@@ -112,7 +115,7 @@ class SavedListsNavigationTest {
     }
 
     private fun openSavedLists() {
-        compose.onNodeWithContentDescription("Profile").performClick()
+        compose.onNodeWithTag("nav_profile").performClick()
         compose.waitUntil(timeoutMillis = 15_000) {
             compose.onAllNodesWithContentDescription("Settings").fetchSemanticsNodes().isNotEmpty()
         }
@@ -122,7 +125,7 @@ class SavedListsNavigationTest {
 
     private fun backToFeed() {
         repeat(2) { compose.onNodeWithContentDescription("Back").performClick() }
-        compose.onNodeWithContentDescription("Feed").performClick()
+        compose.onNodeWithTag("nav_feed").performClick()
     }
 
     private fun openPicker() {
@@ -131,7 +134,7 @@ class SavedListsNavigationTest {
         awaitText("Save to list")
     }
 
-    private fun enterName(name: String) = compose.onNode(hasSetTextAction() and hasText("List name")).performTextReplacement(name)
+    private fun enterName(name: String) = compose.onNode(hasSetTextAction() and hasText("List name *")).performTextReplacement(name)
 
     private fun awaitText(text: String) {
         compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }

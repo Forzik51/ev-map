@@ -1,5 +1,6 @@
 package com.evmap.mobileapp.feature.profile
 
+import androidx.compose.ui.test.onNodeWithTag
 import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
@@ -66,13 +67,13 @@ class ProfileEditNavigationTest {
                 System.setProperty("http.proxyPort", fixture.port.toString())
                 store.save(AuthResponse("logout-access", "logout-refresh", expiresInSeconds = 3600, userId = 1, username = "original"))
                 ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                    compose.onNodeWithContentDescription("Profile").performClick()
+                    compose.onNodeWithTag("nav_profile").performClick()
                     compose.onNodeWithContentDescription("Settings").performClick()
-                    compose.onNodeWithText("Log out").performClick()
-                    awaitText("Sign up")
+                    compose.onNodeWithText("Sign out").performClick()
+                    awaitText("Welcome back")
                     assertEquals(null, store.session())
                     scenario.recreate()
-                    awaitText("Sign up")
+                    awaitText("Welcome back")
                 }
             } finally {
                 proxy.forEach { (name, value) -> if (value == null) System.clearProperty(name) else System.setProperty(name, value) }
@@ -113,11 +114,11 @@ class ProfileEditNavigationTest {
                     scenario.onActivity { activity ->
                         activity.setContent {
                             CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
-                                NavGraph(rememberNavController())
+                                core.designsystem.AppTheme { NavGraph(rememberNavController()) }
                             }
                         }
                     }
-                    compose.onNodeWithContentDescription("Profile").performClick()
+                    compose.onNodeWithTag("nav_profile").performClick()
                     openEditor()
                     compose.onNodeWithText("Change photo").performClick()
                     field("First name").performScrollTo().performTextReplacement("Олена")
@@ -148,7 +149,7 @@ class ProfileEditNavigationTest {
                     applyChanges()
                     awaitText("Settings")
                     assertEquals(1, fixture.removals.get())
-                    compose.onNodeWithText("Profile").performClick()
+                    compose.onNodeWithText("Edit profile").performClick()
                     awaitText("Choose photo")
                     compose.onNodeWithContentDescription("Back").performClick()
                     compose.onNodeWithContentDescription("Back").performClick()
@@ -174,14 +175,14 @@ class ProfileEditNavigationTest {
 
     private fun openEditor() {
         compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Profile").performClick()
+        compose.onNodeWithText("Edit profile").performClick()
         awaitText("Edit profile")
-        awaitText("First name")
+        awaitText("First name *")
     }
 
-    private fun field(label: String) = compose.onNode(hasSetTextAction() and hasText(label))
+    private fun field(label: String) = compose.onNode(hasSetTextAction() and hasText(label, substring = true))
 
-    private fun applyChanges() = compose.onNodeWithText("Apply").performScrollTo().performClick()
+    private fun applyChanges() = compose.onNodeWithText("Save changes").performClick()
 
     private fun awaitText(text: String) {
         compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }

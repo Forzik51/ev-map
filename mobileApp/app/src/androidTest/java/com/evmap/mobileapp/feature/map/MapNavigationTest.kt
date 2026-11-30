@@ -1,5 +1,6 @@
 package com.evmap.mobileapp.feature.map
 
+import androidx.compose.ui.test.onNodeWithTag
 import android.Manifest
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.pm.PackageManager
@@ -52,7 +53,7 @@ class MapNavigationTest {
                 System.setProperty("http.proxyPort", fixture.port.toString())
                 store.save(AuthResponse("fixture-access", "fixture-refresh", expiresInSeconds = 3600, userId = 1, username = "test"))
                 ActivityScenario.launch(MainActivity::class.java).use { activity ->
-                    compose.onNodeWithContentDescription("Map").performClick()
+                    compose.onNodeWithTag("nav_map").performClick()
                     compose.waitUntil(45_000) {
                         compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Map ready"))
                             .fetchSemanticsNodes().isNotEmpty()

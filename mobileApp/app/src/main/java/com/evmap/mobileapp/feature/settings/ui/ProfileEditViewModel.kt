@@ -163,7 +163,7 @@ private fun UpdateProfileRequest.validate() = buildMap {
     if ((surname?.length ?: 0) > 20) put(ProfileField.SURNAME.key, "Use up to 20 characters")
     if (username.isBlank() || username.length > 20) put(ProfileField.USERNAME.key, "Enter a username up to 20 characters")
     if (!com.evmap.mobileapp.core.data.validation.validOptionalPhone(phone)) put(ProfileField.PHONE.key, "Enter a phone number with 7 to 15 characters")
-    if (dateOfBirth != null && runCatching { java.time.LocalDate.parse(dateOfBirth).isAfter(java.time.LocalDate.now()) }.getOrDefault(true)) put(ProfileField.BIRTHDATE.key,"Укажіть дату РРРР-ММ-ДД, яка не є майбутньою")
+    if (dateOfBirth != null && runCatching { java.time.LocalDate.parse(dateOfBirth).isAfter(java.time.LocalDate.now()) }.getOrDefault(true)) put(ProfileField.BIRTHDATE.key,"Enter a valid YYYY-MM-DD date that is not in the future")
     if (pageDescription.length > 150) put(ProfileField.BIO.key, "Use up to 150 characters")
 }
 

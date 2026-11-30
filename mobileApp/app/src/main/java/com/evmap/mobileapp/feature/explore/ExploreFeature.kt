@@ -1,6 +1,7 @@
 package feature.explore
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
@@ -20,10 +21,13 @@ object ExploreFeature : FeatureEntry {
     override val route = "explore"
     internal const val QUERY_ARGUMENT = "query"
 
-    fun routeForQuery(query: String): String {
-        if (query.isBlank()) return route
+    fun peopleRoute() = "$route?tab=users"
+
+    fun routeForQuery(query: String, categoryId: Long? = null, openFilters: Boolean = false): String {
+        if (query.isBlank() && categoryId == null && !openFilters) return route
         val encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(query.encodeToByteArray())
-        return "$route?$QUERY_ARGUMENT=$encoded"
+        return "$route?$QUERY_ARGUMENT=$encoded" +
+            (categoryId?.let { "&category=$it" } ?: "") + (if (openFilters) "&filters=true" else "")
     }
 
     internal fun decodeQuery(argument: String?): String =
@@ -35,14 +39,19 @@ object ExploreFeature : FeatureEntry {
         onNavigateUp: () -> Unit
     ) {
         navGraphBuilder.composable(
-            route = "$route?$QUERY_ARGUMENT={$QUERY_ARGUMENT}",
+            route = "$route?$QUERY_ARGUMENT={$QUERY_ARGUMENT}&category={category}&filters={filters}&tab={tab}",
             arguments = listOf(navArgument(QUERY_ARGUMENT) {
                 type = NavType.StringType
                 defaultValue = ""
-            }),
+            }, navArgument("category") { type = NavType.StringType; defaultValue = "" },
+                navArgument("filters") { type = NavType.BoolType; defaultValue = false },
+                navArgument("tab") { type = NavType.StringType; defaultValue = "" }),
         ) {
             val viewModel: ExploreViewModel = hiltViewModel()
             val uiState by viewModel.state.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) {
+                viewModel.loadCategories()
+            }
 
             ExploreScreen(
                 uiState = uiState,
@@ -81,6 +90,7 @@ data class ExploreUiState(
     val categories: List<EventCategoryDto>? = null,
     val loadingCategories: Boolean = false,
     val categoryLoadFailed: Boolean = false,
+    val recentQueries: List<String> = emptyList(),
 )
 
 data class ExploreFilters(

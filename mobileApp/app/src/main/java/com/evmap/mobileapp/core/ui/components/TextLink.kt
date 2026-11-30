@@ -11,6 +11,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 
 @Composable
 fun TextLink(
@@ -28,15 +32,17 @@ fun TextLink(
         TextDecoration.None
     }
     
+    Box(modifier.minimumInteractiveComponentSize().clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            role = Role.Button,
+        ) { onClick() }, contentAlignment = Alignment.Center) {
     Text(
         text = text,
-        modifier = modifier.clickable(
-            interactionSource = interactionSource,
-            indication = null
-        ) { onClick() },
         style = MaterialTheme.typography.labelMedium.copy(
             textDecoration = textDecoration
         ),
         color = MaterialTheme.colorScheme.primary
     )
+    }
 }

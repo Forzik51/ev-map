@@ -1,5 +1,10 @@
 package com.evmap.mobileapp.feature.chat.ui
 
+import androidx.compose.ui.res.stringResource
+import com.evmap.mobileapp.R
+
+import core.ui.components.AppButton
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,12 @@ import com.evmap.mobileapp.BuildConfig
 import com.evmap.mobileapp.core.data.dto.ChatAttachmentDto
 import com.evmap.mobileapp.feature.chat.ui.components.VoiceRecordBar
 import core.designsystem.Spacing
+import core.ui.components.AppIcon
+import core.ui.components.AppSymbol
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.unit.dp
 import feature.chat.ui.components.ConversationInputBar
 import feature.chat.ui.components.MessageBubble
 import kotlinx.coroutines.flow.filterNotNull
@@ -104,10 +111,15 @@ fun ConversationScreen(
         modifier = Modifier.fillMaxSize().imePadding(),
         topBar = {
             TopAppBar(
-                title = { Text(state.peerName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                    Surface(Modifier.size(44.dp),shape=CircleShape,color=MaterialTheme.colorScheme.primaryContainer) {
+                        Box(contentAlignment=Alignment.Center) { Text(state.peerName.firstOrNull()?.uppercaseChar()?.toString().orEmpty(),style=MaterialTheme.typography.titleSmall,color=MaterialTheme.colorScheme.primary) }
+                    }
+                    Text(state.peerName,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleMedium)
+                } },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        AppIcon(AppSymbol.Back, "Back")
                     }
                 },
             )
@@ -120,14 +132,14 @@ fun ConversationScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(error, Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = onReconnect) { Text("Reconnect") }
+                    TextButton(onClick = onReconnect) { Text(stringResource(R.string.ui_reconnect_6988b)) }
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (state.loading) {
                     CircularProgressIndicator()
                 } else if (messages.isEmpty()) {
-                    if (state.connectionError == null) Text("No messages yet")
+                    if (state.connectionError == null) Text(stringResource(R.string.ui_no_messages_yet_c0492))
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize().testTag("chat_history"),
@@ -150,7 +162,7 @@ fun ConversationScreen(
                             item(key = "date_$date") {
                                 Box(Modifier.fillMaxWidth().padding(vertical = Spacing.s), contentAlignment = Alignment.Center) {
                                     Text(
-                                        date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
+                                        date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(java.util.Locale.ENGLISH)),
                                         style = MaterialTheme.typography.labelMedium,
                                     )
                                 }
@@ -187,7 +199,7 @@ fun ConversationScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(error, Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-                    if (state.sendFailed) TextButton(onClick = onSend) { Text("Retry send") }
+                    if (state.sendFailed) TextButton(onClick = onSend) { Text(stringResource(R.string.ui_retry_send_6a2d9)) }
                 }
             }
             if (conversation.isRecording) {
@@ -202,10 +214,10 @@ fun ConversationScreen(
                     ) {
                         Text(draft.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         TextButton(onClick = onDiscardAttachment, enabled = !state.sending && !state.preparingMedia) {
-                            Text("Remove")
+                            Text(stringResource(R.string.ui_remove_e9639))
                         }
-                        Button(onClick = onSend, enabled = !state.sending && !state.preparingMedia) {
-                            Text("Send attachment")
+                        AppButton(onClick = onSend, enabled = !state.sending && !state.preparingMedia) {
+                            Text(stringResource(R.string.ui_send_attachment_19df4))
                         }
                     }
                 }

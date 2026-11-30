@@ -63,9 +63,13 @@ fun SignupScreen(
             text = stringResource(R.string.form_sign_up_2ba402),
             style = MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Start,
             modifier = Modifier.fillMaxWidth()
         )
+
+        Spacer(Modifier.height(Spacing.s))
+        Text(stringResource(R.string.create_account_hint), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Spacer(modifier = Modifier.height(Spacing.l))
         
@@ -199,7 +203,7 @@ fun SignupScreen(
                 text = errorMessage,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Start,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(Spacing.s))
@@ -221,7 +225,7 @@ fun SignupScreen(
         // Login link
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s)
         ) {
             Text(
                 text = stringResource(R.string.form_already_have_an_account_e41e4c),

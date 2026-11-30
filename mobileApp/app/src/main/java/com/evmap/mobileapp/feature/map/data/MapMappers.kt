@@ -23,6 +23,7 @@ fun MapEventDetailsDto.toEventUi(): EventUi =
         startsAt = com.evmap.mobileapp.core.ui.formatEventSchedule(startsAt,dateMode,startsOn,endsOn,timeZone),
         imageUrl = imagePath.toAbsoluteMediaUrl(),
         rating = ratingAvg.takeIf { ratingsCount > 0 },
-        reviewCount = ratingsCount,
+        reviewCount = null,
+        ratingCount = ratingsCount,
         description = description,
     )

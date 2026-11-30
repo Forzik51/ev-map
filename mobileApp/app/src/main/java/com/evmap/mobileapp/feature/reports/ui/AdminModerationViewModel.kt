@@ -44,7 +44,7 @@ class AdminModerationViewModel @Inject constructor(
         viewModelScope.launch {
             try { locations.api.decide(id,mapOf("approved" to approved));refresh() }
             catch(ex: kotlinx.coroutines.CancellationException) { throw ex }
-            catch(ex: Exception) { _state.update { it.copy(error="Не вдалося розглянути категорію") } }
+            catch(ex: Exception) { _state.update { it.copy(error="Could not review the category") } }
         }
     }
 

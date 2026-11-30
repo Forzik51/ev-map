@@ -1,87 +1,27 @@
 package feature.profile.ui.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.*
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import core.designsystem.Spacing
+import androidx.compose.ui.res.stringResource
+import com.evmap.mobileapp.R
+import core.ui.components.AppIcon
+import core.ui.components.AppSymbol
 
 @Composable
-fun ProfileViewToggle(
-    isGrid: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface
-    ) {
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                // List/Feed View Tab
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                ) {
-                    TabRow(
-                        selectedTabIndex = if (isGrid) 1 else 0,
-                        modifier = Modifier.fillMaxWidth() .height(48.dp),
-                        containerColor = Color.Transparent,
-                        indicator = { tabPositions ->
-                            if (tabPositions.isNotEmpty()) {
-                                TabRowDefaults.SecondaryIndicator(
-                                    modifier = Modifier.tabIndicatorOffset(tabPositions[if (isGrid) 1 else 0]),
-                                    height = 2.dp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        },
-                        divider = {}
-                    ) {
-                        Tab(
-                            selected = !isGrid,
-                            onClick = { if (isGrid) onToggle() },
-                            modifier = Modifier.fillMaxHeight()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Image,
-                                contentDescription = "List view",
-                                tint = if (!isGrid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.height(Spacing.s))
-                        }
-
-                        Tab(
-                            selected = isGrid,
-                            onClick = { if (!isGrid) onToggle() },
-                            modifier = Modifier.fillMaxHeight()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Apps,
-                                contentDescription = "Grid view",
-                                tint = if (isGrid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.height(Spacing.s))
-                        }
-                    }
-                }
-            }
-
-            // Divider
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
+fun ProfileViewToggle(isGrid: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier,
+    title: String = stringResource(R.string.events_heading)) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        IconToggleButton(checked = !isGrid, onCheckedChange = { if (isGrid) onToggle() }) {
+            AppIcon(AppSymbol.List, stringResource(R.string.form_list_view_694bbd),
+                tint = if (!isGrid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        IconToggleButton(checked = isGrid, onCheckedChange = { if (!isGrid) onToggle() }) {
+            AppIcon(AppSymbol.Grid, stringResource(R.string.form_grid_view_d44ec8),
+                tint = if (isGrid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

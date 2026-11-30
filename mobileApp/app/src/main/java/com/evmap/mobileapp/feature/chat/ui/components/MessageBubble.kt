@@ -20,6 +20,9 @@ import core.designsystem.Spacing
 import core.ui.model.MessageUi
 import com.evmap.mobileapp.feature.chat.data.ChatMediaKind
 import java.util.Locale
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun MessageBubble(
@@ -35,44 +38,6 @@ fun MessageBubble(
             .padding(horizontal = Spacing.m, vertical = Spacing.xs),
         horizontalArrangement = if (message.isMine) Arrangement.End else Arrangement.Start
     ) {
-        if (!message.isMine) {
-            // Other user's avatar for incoming messages
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(18.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                if (message.senderAvatarUrl.isNullOrBlank()) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = message.senderName?.firstOrNull()?.uppercaseChar()?.toString() ?: "A",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
-                } else {
-                    AsyncImage(
-                        model = message.senderAvatarUrl,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(18.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(Spacing.s))
-        }
-
         // Message bubble
         Column(
             modifier = Modifier.widthIn(max = 280.dp),
@@ -86,9 +51,9 @@ fun MessageBubble(
                     bottomEnd = if (message.isMine) 8.dp else 20.dp
                 ),
                 color = if (message.isMine) {
-                    MaterialTheme.colorScheme.secondary
+                    MaterialTheme.colorScheme.primaryContainer
                 } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
+                    MaterialTheme.colorScheme.surfaceContainer
                 }
             ) {
                 Column(
@@ -98,8 +63,7 @@ fun MessageBubble(
                     )
                 ) {
                     val attachment = message.attachment
-                    val contentColor = if (message.isMine) MaterialTheme.colorScheme.onSecondary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    val contentColor = MaterialTheme.colorScheme.onSurface
                     if (attachment?.kind == ChatMediaKind.IMAGE.name) {
                         val context = LocalContext.current
                         val request = remember(context, attachmentUrl) {
@@ -141,16 +105,17 @@ fun MessageBubble(
                             color = contentColor,
                         )
                     }
+                    Text(
+                        Instant.ofEpochMilli(message.timestamp).atZone(ZoneId.systemDefault())
+                            .format(DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)) +
+                            if (message.isMine) if (message.isRead) " · Read" else " · Sent" else "",
+                        modifier = Modifier.padding(top = 6.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (message.isMine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
-            if (message.isMine) {
-                Text(
-                    if (message.isRead) "Read" else "Sent",
-                    modifier = Modifier.padding(top = Spacing.xs),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+
         }
 
         if (message.isMine) {

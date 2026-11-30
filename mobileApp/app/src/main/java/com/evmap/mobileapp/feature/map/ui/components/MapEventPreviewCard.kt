@@ -17,6 +17,9 @@ import com.evmap.mobileapp.feature.events.ui.displayDateTime
 import com.evmap.mobileapp.feature.events.ui.displayRating
 import core.designsystem.Spacing
 import core.ui.model.EventUi
+import core.ui.components.AppIcon
+import core.ui.components.AppSymbol
+import androidx.compose.foundation.BorderStroke
 
 @Composable
 fun MapEventPreviewCard(
@@ -24,7 +27,10 @@ fun MapEventPreviewCard(
     onOpenEvent: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Card(onClick = { onOpenEvent(event.id) }, modifier = Modifier.widthIn(max = 280.dp)) {
+    Card(onClick = { onOpenEvent(event.id) }, modifier = Modifier.widthIn(max = 380.dp),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(contentColor = MaterialTheme.colorScheme.onSurface, containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(event.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -35,7 +41,13 @@ fun MapEventPreviewCard(
             }
             Text(event.startsAt.displayDateTime(), style = MaterialTheme.typography.bodySmall)
             if (event.location.isNotBlank()) Text(event.location, style = MaterialTheme.typography.bodySmall)
-            event.rating?.let { Text("★ ${it.displayRating()} (${event.reviewCount ?: 0})") }
+            event.rating?.let {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AppIcon(AppSymbol.Star, size = 16.dp, tint = MaterialTheme.colorScheme.primary)
+                    Text("${it.displayRating()} (${event.ratingCount})", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+            }
             event.description?.takeIf(String::isNotBlank)?.let {
                 Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
             }

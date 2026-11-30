@@ -24,6 +24,9 @@ import com.evmap.mobileapp.feature.map.ui.MapUiState
 import core.designsystem.Spacing
 import core.ui.components.AppBottomBar
 import core.ui.components.SearchField
+import core.ui.components.AppTextField
+import core.ui.components.CategoryChip
+import core.ui.components.ChipsFlowRow
 import core.ui.model.MapCameraUi
 import core.ui.model.MapPinUi
 import core.ui.model.MapViewport
@@ -86,13 +89,15 @@ fun SearchMapScreen(
                 modifier = Modifier.align(Alignment.TopCenter).padding(Spacing.m),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
-                SearchField(state.query, onQueryChange, "Search events", onSearch = onRetry)
-                androidx.compose.material3.TextButton(onClick={selectedCategory=state.categoryId;filterTags=state.tagsText;showFilters=true}) { androidx.compose.material3.Text(stringResource(R.string.form_label_f0681c)) }
+                SearchField(state.query, onQueryChange, "Search events", onSearch = onRetry,
+                    onFilters={selectedCategory=state.categoryId;filterTags=state.tagsText;showFilters=true})
                 if(showFilters) androidx.compose.material3.AlertDialog(onDismissRequest={showFilters=false},title={androidx.compose.material3.Text(stringResource(R.string.form_label_196688))},text={
                     Column(Modifier.heightIn(max=320.dp).verticalScroll(rememberScrollState())) {
-                        androidx.compose.material3.FilterChip(selectedCategory==null,{selectedCategory=null},label={androidx.compose.material3.Text(stringResource(R.string.form_label_247198))})
-                        state.categories.forEach { category->androidx.compose.material3.FilterChip(selectedCategory==category.id,{selectedCategory=category.id},label={androidx.compose.material3.Text(category.name)}) }
-                        androidx.compose.material3.OutlinedTextField(filterTags,{filterTags=it},label={androidx.compose.material3.Text(stringResource(R.string.form_label_d92fa5))})
+                        ChipsFlowRow {
+                            CategoryChip(stringResource(R.string.form_label_247198),selectedCategory==null,{selectedCategory=null})
+                            state.categories.forEach { category->CategoryChip(category.name,selectedCategory==category.id,{selectedCategory=category.id}) }
+                        }
+                        AppTextField(filterTags,{filterTags=it},label={androidx.compose.material3.Text(stringResource(R.string.form_label_d92fa5))})
                     }
                 },confirmButton={androidx.compose.material3.TextButton(onClick={onApplyFilters(selectedCategory,filterTags);showFilters=false}) {androidx.compose.material3.Text(stringResource(R.string.form_label_387b53))}},dismissButton={androidx.compose.material3.TextButton(onClick={showFilters=false}) {androidx.compose.material3.Text(stringResource(R.string.form_label_8b4c20))}})
                 if (state.loading || styleStatus == MapStyleStatus.LOADING || locating) {

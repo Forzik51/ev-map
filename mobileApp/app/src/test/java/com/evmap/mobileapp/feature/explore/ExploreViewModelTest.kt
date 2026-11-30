@@ -139,7 +139,36 @@ class ExploreViewModelTest {
         assertEquals(7L, viewModel.state.value.categories?.single()?.id)
     }
 
-    private fun createViewModel(query: String = ""): ExploreViewModel {
+    @Test fun `category link opens the filter sheet with its selection`() = runTest(dispatcher) {
+        viewModel = createViewModel(arguments = mapOf("category" to "7", "filters" to true))
+        runCurrent()
+        assertEquals(7L, viewModel.state.value.filters.categoryId)
+        assertEquals(7L, viewModel.state.value.draftFilters?.categoryId)
+        assertTrue(api.requests.isEmpty())
+    }
+
+    @Test fun `new message opens people search without submitting an empty query`() = runTest(dispatcher) {
+        viewModel = createViewModel(arguments = mapOf("tab" to "users"))
+        runCurrent()
+        assertEquals(ExploreTab.USERS, viewModel.state.value.selectedTab)
+        assertTrue(api.requests.isEmpty())
+    }
+
+    @Test fun `recent queries contain only submitted searches and deduplicate case insensitively`() = runTest(dispatcher) {
+        viewModel = createViewModel()
+        viewModel.updateQuery("partial")
+        advanceTimeBy(300)
+        runCurrent()
+        assertTrue(viewModel.state.value.recentQueries.isEmpty())
+        for (query in listOf("Music", "Art", "Walks", "Meetups", "Food", "music")) {
+            viewModel.updateQuery(query)
+            viewModel.submitSearch()
+            runCurrent()
+        }
+        assertEquals(listOf("music", "Food", "Meetups", "Walks", "Art"), viewModel.state.value.recentQueries)
+    }
+
+    private fun createViewModel(query: String = "", arguments: Map<String, Any?> = emptyMap()): ExploreViewModel {
         val encoded = ExploreFeature.routeForQuery(query).substringAfter('=', "")
         val unusedApi = Retrofit.Builder().baseUrl("http://localhost/").build().create(EventsApi::class.java)
         val eventsApi = object : EventsApi by unusedApi {
@@ -152,7 +181,7 @@ class ExploreViewModelTest {
         return ExploreViewModel(
             SearchRepository(api),
             EventsRepository(eventsApi),
-            SavedStateHandle(mapOf(ExploreFeature.QUERY_ARGUMENT to encoded)),
+            SavedStateHandle(mapOf(ExploreFeature.QUERY_ARGUMENT to encoded) + arguments),
         )
     }
 

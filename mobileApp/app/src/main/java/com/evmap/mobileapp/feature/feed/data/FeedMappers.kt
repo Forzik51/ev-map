@@ -22,7 +22,10 @@ fun EventDto.toEventUi(): EventUi = EventUi(
     description = description,
     imageUrl = imagePath.toAbsoluteMediaUrl(),
     rating = ratingAvg,
-    reviewCount = commentsCount
+    reviewCount = commentsCount,
+    ratingCount = ratingsCount,
+    categories = categories.map { it.name },
+    organiserId = userId.toString(),
 )
 
 fun String?.toEpochMillisOrNow(): Long =

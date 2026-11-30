@@ -38,6 +38,10 @@ class ExploreViewModel @Inject constructor(
 
     init {
         submitSearch()
+        if(savedStateHandle.get<Boolean>("filters")==true && savedStateHandle.get<Boolean>("initialFiltersOpened")!=true) {
+            savedStateHandle["initialFiltersOpened"]=true
+            openFilters()
+        }
     }
 
     fun updateQuery(query: String) {
@@ -47,7 +51,15 @@ class ExploreViewModel @Inject constructor(
         search(delayMs = SEARCH_DEBOUNCE_MS)
     }
 
-    fun submitSearch() = search()
+    fun submitSearch() {
+        val query=state.value.query.trim()
+        if(query.isNotEmpty()) {
+            val recent=(listOf(query)+state.value.recentQueries.filterNot {it.equals(query,true)}).take(5)
+            savedStateHandle["recentQueries"]=ArrayList(recent)
+            _state.update {it.copy(recentQueries=recent)}
+        }
+        search()
+    }
 
     fun selectTab(tab: ExploreTab) {
         if (state.value.selectedTab == tab) return
@@ -124,14 +136,16 @@ class ExploreViewModel @Inject constructor(
     private fun restoreState(): ExploreUiState {
         val query = savedStateHandle.get<String>(STATE_QUERY)
             ?: ExploreFeature.decodeQuery(savedStateHandle[ExploreFeature.QUERY_ARGUMENT])
-        val tab = ExploreTab.entries.find { it.apiValue == savedStateHandle.get<String>(STATE_TAB) }
+        val tab = ExploreTab.entries.find { it.apiValue == (savedStateHandle.get<String>(STATE_TAB) ?: savedStateHandle.get<String>("tab")) }
             ?: if (query.trimStart().startsWith('@')) ExploreTab.USERS else ExploreTab.EVENTS
         val sort = ExploreSort.entries.find { it.apiValue == savedStateHandle.get<String>(STATE_SORT) }
             ?: ExploreSort.RELEVANCE
         return ExploreUiState(
             query = query,
+            recentQueries = savedStateHandle.get<ArrayList<String>>("recentQueries").orEmpty(),
             selectedTab = tab,
-            filters = ExploreFilters(sort, savedStateHandle[STATE_CATEGORY], savedStateHandle.get<String>("exploreTags").orEmpty()),
+            filters = ExploreFilters(sort, savedStateHandle.get<Long>(STATE_CATEGORY)
+                ?: savedStateHandle.get<String>("category")?.toLongOrNull(), savedStateHandle.get<String>("exploreTags").orEmpty()),
         )
     }
 

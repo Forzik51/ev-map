@@ -14,7 +14,9 @@ fun SearchEventDto.toEventUi(): EventUi =
         description = description,
         imageUrl = null,
         rating = ratingAvg,
-        reviewCount = ratingsCount,
+        reviewCount = null,
+        ratingCount = ratingsCount,
+        categories = categories.map { it.name },
     )
 
 fun SearchUserDto.toProfileUserUi(): ProfileUserUi =

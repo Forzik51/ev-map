@@ -33,6 +33,7 @@ object ProfileFeature : FeatureEntry {
 
             ProfileScreen(
                 ui = state,
+                onRetry = { viewModel.loadMe() },
                 events = viewModel.events.collectAsLazyPagingItems(),
                 onFollowToggle = viewModel::toggleFollow,
                 onMessage = { viewModel.openChat() },
@@ -71,6 +72,7 @@ object ProfileFeature : FeatureEntry {
 
             ProfileScreen(
                 ui = state,
+                onRetry = { if (userId == null) viewModel.loadMe() else viewModel.loadUser(userId) },
                 events = viewModel.events.collectAsLazyPagingItems(),
                 onFollowToggle = viewModel::toggleFollow,
                 onMessage = { viewModel.openChat() },

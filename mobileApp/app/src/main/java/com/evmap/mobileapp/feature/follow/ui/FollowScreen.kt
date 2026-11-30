@@ -1,5 +1,11 @@
 package feature.follow.ui
 
+import androidx.compose.ui.res.stringResource
+import com.evmap.mobileapp.R
+
+import core.ui.components.AppOutlinedButton
+import core.ui.components.AppButton
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,13 +15,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,7 +50,7 @@ fun FollowScreen(
                 title = { Text(list.title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.form_back_b52b36))
                     }
                 },
             )
@@ -64,10 +68,10 @@ fun FollowScreen(
                         state.loading -> CircularProgressIndicator()
                         state.error != null -> {
                             Text(state.error, color = MaterialTheme.colorScheme.error)
-                            TextButton(onClick = onRetry) { Text("Retry") }
+                            TextButton(onClick = onRetry) { Text(stringResource(R.string.form_retry_9f5cd8)) }
                         }
-                        list == FollowList.FOLLOWERS -> Text("No followers yet")
-                        else -> Text("No followed users yet")
+                        list == FollowList.FOLLOWERS -> Text(stringResource(R.string.ui_no_followers_yet_dc773))
+                        else -> Text(stringResource(R.string.ui_no_followed_users_yet_6e6be))
                     }
                 }
             }
@@ -82,12 +86,12 @@ fun FollowScreen(
                             if (state.viewerId != null && row.user.id != state.viewerId) {
                                 val enabled = !state.loading && row.user.id !in state.changing
                                 if (row.isFollowing) {
-                                    OutlinedButton(onClick = { onToggleFollow(row.user.id) }, enabled = enabled) {
-                                        Text("Following")
+                                    AppOutlinedButton(onClick = { onToggleFollow(row.user.id) }, enabled = enabled) {
+                                        Text(stringResource(R.string.ui_following_90eeb))
                                     }
                                 } else {
-                                    Button(onClick = { onToggleFollow(row.user.id) }, enabled = enabled) {
-                                        Text("Follow")
+                                    AppButton(onClick = { onToggleFollow(row.user.id) }, enabled = enabled) {
+                                        Text(stringResource(R.string.follow))
                                     }
                                 }
                             }

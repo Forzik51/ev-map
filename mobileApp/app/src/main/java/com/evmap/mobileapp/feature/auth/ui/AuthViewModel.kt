@@ -49,7 +49,7 @@ class AuthViewModel @Inject constructor(
     fun register(user: CreateUserRequest) {
         val validationErrors = user.validationErrors()
         if (validationErrors.isNotEmpty()) {
-            _state.update { it.copy(error = "Перевірте позначені поля",fieldErrors=validationErrors) }
+            _state.update { it.copy(error = "Check the highlighted fields",fieldErrors=validationErrors) }
             return
         }
 
@@ -72,13 +72,13 @@ class AuthViewModel @Inject constructor(
     }
 
     private fun CreateUserRequest.validationErrors() = buildMap {
-        if(name.trim().length !in 1..20) put("name","Ім’я: від 1 до 20 символів")
-        if(surname.orEmpty().length>20) put("surname","До 20 символів")
-        if(email.length>254 || !EMAIL_PATTERN.matches(email)) put("email","Укажіть коректну email-адресу")
-        if(!com.evmap.mobileapp.core.data.validation.validOptionalPhone(phone)) put("phone","Укажіть коректний телефон або залиште поле порожнім")
-        if(dateOfBirth!=null && runCatching {java.time.LocalDate.parse(dateOfBirth).isAfter(java.time.LocalDate.now())}.getOrDefault(true)) put("dateOfBirth","Дата народження не може бути в майбутньому")
-        if(username.trim().length !in 1..20) put("username","Ім’я користувача: від 1 до 20 символів")
-        if(password.length<6 || password.toByteArray(Charsets.UTF_8).size>72 || password.isBlank()) put("password","Від 6 символів і до 72 байтів UTF-8")
+        if(name.trim().length !in 1..20) put("name","First name: 1 to 20 characters")
+        if(surname.orEmpty().length>20) put("surname","Up to 20 characters")
+        if(email.length>254 || !EMAIL_PATTERN.matches(email)) put("email","Enter a valid email address")
+        if(!com.evmap.mobileapp.core.data.validation.validOptionalPhone(phone)) put("phone","Enter a valid phone number or leave this blank")
+        if(dateOfBirth!=null && runCatching {java.time.LocalDate.parse(dateOfBirth).isAfter(java.time.LocalDate.now())}.getOrDefault(true)) put("dateOfBirth","Date of birth cannot be in the future")
+        if(username.trim().length !in 1..20) put("username","Username: 1 to 20 characters")
+        if(password.length<6 || password.toByteArray(Charsets.UTF_8).size>72 || password.isBlank()) put("password","At least 6 characters and up to 72 UTF-8 bytes")
     }
 
     private companion object {

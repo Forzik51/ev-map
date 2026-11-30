@@ -1,196 +1,288 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MobileApp</string>
-
-    <string name="form_10_jpeg_png_webp_5_86955a" formatted="false">До 10 фото · JPEG, PNG, WebP · до 5 МБ кожне</string>
-    <string name="form_1_3_cf714b" formatted="false">Категорії * · від 1 до 3</string>
-    <string name="form_5_79f182" formatted="false">Збіг хоча б одного тегу · до 5 тегів</string>
-    <string name="form_8_digit_code_d86e15" formatted="false">Код із 8 цифр</string>
-    <string name="form_add_comment_7d3764" formatted="false">Додати коментар</string>
-    <string name="form_add_photo_d14349" formatted="false">Додати фото</string>
-    <string name="form_admin_moderation_e37380" formatted="false">Адміністрування</string>
-    <string name="form_all_categories_060be0" formatted="false">Усі категорії</string>
-    <string name="form_all_events_3e83af" formatted="false">Усі події</string>
-    <string name="form_already_have_an_account_e41e4c" formatted="false">Уже маєте акаунт? </string>
-    <string name="form_apply_cfea41" formatted="false">Застосувати</string>
-    <string name="form_avatar_7631b2" formatted="false">Аватар</string>
-    <string name="form_back_b52b36" formatted="false">Назад</string>
-    <string name="form_bio_b31fc9" formatted="false">Про себе · необов’язково</string>
-    <string name="form_body_718a7e" formatted="false">Текст *</string>
-    <string name="form_cancel_77dfd2" formatted="false">Скасувати</string>
-    <string name="form_category_a3c686" formatted="false">Категорія</string>
-    <string name="form_change_password_8c6842" formatted="false">Змінити пароль</string>
-    <string name="form_change_photo_ed5690" formatted="false">Змінити фото</string>
-    <string name="form_check_your_email_fab9f4" formatted="false">Перевірте пошту</string>
-    <string name="form_choose_photo_4a7ede" formatted="false">Вибрати фото</string>
-    <string name="form_confirm_new_password_f85039" formatted="false">Підтвердьте новий пароль</string>
-    <string name="form_confirm_report_4cc623" formatted="false">Підтвердити скаргу</string>
-    <string name="form_could_not_load_categories_d1a974" formatted="false">Не вдалося завантажити категорії.</string>
-    <string name="form_create_an_event_89c8ea" formatted="false">Створити подію</string>
-    <string name="form_create_event_b8d8b9" formatted="false">Створити подію</string>
-    <string name="form_create_list_13ca88" formatted="false">Створити список</string>
-    <string name="form_create_new_password_6c752f" formatted="false">Створіть новий пароль</string>
-    <string name="form_creating_account_27b8a2" formatted="false">Створюємо акаунт…</string>
-    <string name="form_date_of_birth_951842" formatted="false">Дата народження · необов’язково</string>
-    <string name="form_decisions_af2f32" formatted="false">Рішення</string>
-    <string name="form_delete_event_cb30da" formatted="false">Видалити подію</string>
-    <string name="form_delete_event_ce712d" formatted="false">Видалити подію?</string>
-    <string name="form_delete_f6fdbe" formatted="false">Видалити</string>
-    <string name="form_delete_list_35e899" formatted="false">Видалити список?</string>
-    <string name="form_delete_list_a1ebff" formatted="false">Видалити список</string>
-    <string name="form_delete_report_b29b7d" formatted="false">Видалити скаргу?</string>
-    <string name="form_delete_report_c669ce" formatted="false">Видалити скаргу</string>
-    <string name="form_deleting_event_49befd" formatted="false">Видаляємо подію…</string>
-    <string name="form_dismiss_report_004232" formatted="false">Відхилити скаргу</string>
-    <string name="form_don_t_have_an_account_yet_18d066" formatted="false">Ще не маєте акаунта? </string>
-    <string name="form_done_e9b450" formatted="false">Готово</string>
-    <string name="form_edit_event_a70284" formatted="false">Редагувати подію</string>
-    <string name="form_edit_profile_15141e" formatted="false">Редагувати профіль</string>
-    <string name="form_email_84add5" formatted="false">Email</string>
-    <string name="form_email_address_c94d31" formatted="false">Email-адреса</string>
-    <string name="form_email_notifications_b7b0bc" formatted="false">Листи користувачам</string>
-    <string name="form_email_username_bc2d6a" formatted="false">Email або ім’я користувача</string>
-    <string name="form_enter_a_search_term_9e6ace" formatted="false">Уведіть пошуковий запит</string>
-    <string name="form_enter_the_email_address_linked_to_your_2047b1" formatted="false">Уведіть email-адресу вашого акаунта</string>
-    <string name="form_event_filters_884913" formatted="false">Фільтри подій</string>
-    <string name="form_event_image_5ca338" formatted="false">Фото події</string>
-    <string name="form_event_saved_236441" formatted="false">Подію збережено</string>
-    <string name="form_events_c5497b" formatted="false">Події</string>
-    <string name="form_filters_96e578" formatted="false">Фільтри</string>
-    <string name="form_first_name_7e568a" formatted="false">Ім’я</string>
-    <string name="form_forgot_password_5ed117" formatted="false">Відновити пароль</string>
-    <string name="form_grid_view_d44ec8" formatted="false">Сітка</string>
-    <string name="form_header_31341c" formatted="false">Заголовок</string>
-    <string name="form_hide_34d8b6" formatted="false">Приховати</string>
-    <string name="form_label_01b28b" formatted="false">Місце проведення</string>
-    <string name="form_label_03278d" formatted="false">Опис *</string>
-    <string name="form_label_0665cc" formatted="false">Поля з * обов’язкові</string>
-    <string name="form_label_07d286" formatted="false">Указати дату</string>
-    <string name="form_label_1c0118" formatted="false">Опублікувати подію з минулою датою?</string>
-    <string name="form_label_1de411" formatted="false">Часовий пояс</string>
-    <string name="form_label_240247" formatted="false">Нова категорія</string>
-    <string name="form_label_2473f7" formatted="false">Прибрати завершення</string>
-    <string name="form_label_24d4b0" formatted="false">Назва *</string>
-    <string name="form_label_359293" formatted="false">Подію збережено. Залишилося завершити зміни фотографій.</string>
-    <string name="form_label_3bd9a4" formatted="false">Перевірити дату</string>
-    <string name="form_label_3e3a96" formatted="false">Джаз, просто неба, безкоштовно</string>
-    <string name="form_label_425438" formatted="false">Пошук адреси</string>
-    <string name="form_label_4ad268" formatted="false">Назва списку *</string>
-    <string name="form_label_4f7a56" formatted="false">Запропоновані категорії</string>
-    <string name="form_label_4ffa37" formatted="false">Точка</string>
-    <string name="form_label_50aa49" formatted="false">Відхилити</string>
-    <string name="form_label_50fbda" formatted="false">Пошук категорій</string>
-    <string name="form_label_5326c4" formatted="false">Чернетку відновлено. Зміни зберігаються на цьому телефоні.</string>
-    <string name="form_label_55874d" formatted="false">Обкладинка</string>
-    <string name="form_label_5749a7" formatted="false">Знайти</string>
-    <string name="form_label_5f325c" formatted="false">Скасувати останню точку</string>
-    <string name="form_label_64638b" formatted="false">Скасувати видалення фото</string>
-    <string name="form_label_6842aa" formatted="false">Підтвердити</string>
-    <string name="form_label_684b17" formatted="false">Видалити чернетку?</string>
-    <string name="form_label_6f8da4" formatted="false">Власна область</string>
-    <string name="form_label_8b4c20" formatted="false">Скасувати</string>
-    <string name="form_label_92250b" formatted="false">Теги · необов’язково</string>
-    <string name="form_label_98e1d0" formatted="false">Дата вже минула</string>
-    <string name="form_label_9bee10" formatted="false">Вибрати</string>
-    <string name="form_label_a62276" formatted="false">Закрити</string>
-    <string name="form_label_ab958f" formatted="false">Надіслати</string>
-    <string name="form_label_b1cc83" formatted="false">Введені дані та локальні фото цієї чернетки буде видалено</string>
-    <string name="form_label_b86e18" formatted="false">Видалити чернетку</string>
-    <string name="form_label_b93f8d" formatted="false">Фотографії · необов’язково</string>
-    <string name="form_label_c410e7" formatted="false">Без завершення подія вважається одноденною</string>
-    <string name="form_label_c46f45" formatted="false">Опублікувати</string>
-    <string name="form_label_c85891" formatted="false">Пошук міста або поясу</string>
-    <string name="form_label_c95c5c" formatted="false">Повторити</string>
-    <string name="form_label_d50921" formatted="false">Категорія *</string>
-    <string name="form_label_d92fa5" formatted="false">Теги через кому</string>
-    <string name="form_label_de5be1" formatted="false">Назва місця *</string>
-    <string name="form_label_eaf989" formatted="false">Видалити</string>
-    <string name="form_label_faa5cf" formatted="false">Запропонувати категорію</string>
-    <string name="form_label_faf136" formatted="false">Указати час</string>
-    <string name="form_label_fb3274" formatted="false">Місто, країна, вулиця, адреса або власна область</string>
-    <string name="form_last_name_adec36" formatted="false">Прізвище · необов’язково</string>
-    <string name="form_list_view_694bbd" formatted="false">Список</string>
-    <string name="form_load_more_comments_fcf82c" formatted="false">Завантажити ще коментарі</string>
-    <string name="form_log_in_d527bf" formatted="false">Увійти</string>
-    <string name="form_log_out_6e78c9" formatted="false">Вийти</string>
-    <string name="form_logging_in_2b01ab" formatted="false">Входимо…</string>
-    <string name="form_manage_event_529a43" formatted="false">Керування подією</string>
-    <string name="form_manage_list_6c7a89" formatted="false">Керування списком</string>
-    <string name="form_moderation_28f3eb" formatted="false">Модерація</string>
-    <string name="form_more_options_86c0a3" formatted="false">Інші дії</string>
-    <string name="form_name_709a23" formatted="false">Ім’я</string>
-    <string name="form_new_password_d850ee" formatted="false">Новий пароль</string>
-    <string name="form_no_comments_yet_d14da3" formatted="false">Коментарів поки немає</string>
-    <string name="form_no_decision_details_were_recorded_91726d" formatted="false">Подробиці рішення відсутні.</string>
-    <string name="form_no_events_yet_81ab95" formatted="false">Подій поки немає</string>
-    <string name="form_no_results_found_658e79" formatted="false">Нічого не знайдено</string>
-    <string name="form_open_event_62871b" formatted="false">Відкрити подію</string>
-    <string name="form_openstreetmap_contributors_d9f23d" formatted="false">Дані місць: © OpenStreetMap contributors</string>
-    <string name="form_password_8be3c9" formatted="false">Пароль</string>
-    <string name="form_password_changed_092a16" formatted="false">Пароль змінено</string>
-    <string name="form_phone_77064d" formatted="false">Телефон · необов’язково</string>
-    <string name="form_phone_number_8961d3" formatted="false">Телефон · необов’язково</string>
-    <string name="form_please_wait_5afeca" formatted="false">Зачекайте…</string>
-    <string name="form_profile_ff4fc0" formatted="false">Профіль</string>
-    <string name="form_rating_6437b7" formatted="false">Оцінка</string>
-    <string name="form_reason_f219cc" formatted="false">Причина *</string>
-    <string name="form_recovery_code_3cb5fd" formatted="false">Код відновлення *</string>
-    <string name="form_refresh_56e3ba" formatted="false">Оновити</string>
-    <string name="form_refresh_event_d0a191" formatted="false">Оновити подію</string>
-    <string name="form_remove_category_8c5f33" formatted="false">Прибрати категорію</string>
-    <string name="form_remove_from_list_23a976" formatted="false">Прибрати зі списку</string>
-    <string name="form_remove_image_5f94b0" formatted="false">Видалити фото</string>
-    <string name="form_remove_photo_c8f5ed" formatted="false">Видалити фото</string>
-    <string name="form_rename_list_80b1e8" formatted="false">Перейменувати список</string>
-    <string name="form_report_event_4b44fc" formatted="false">Поскаржитися</string>
-    <string name="form_resend_code_1d3cb8" formatted="false">Надіслати код повторно</string>
-    <string name="form_retry_9f5cd8" formatted="false">Повторити</string>
-    <string name="form_retry_categories_2440b5" formatted="false">Повторити завантаження категорій</string>
-    <string name="form_retry_comments_216627" formatted="false">Повторити завантаження коментарів</string>
-    <string name="form_retry_photos_e6eaff" formatted="false">Повторити завантаження фото</string>
-    <string name="form_review_report_29a1c5" formatted="false">Розглянути скаргу</string>
-    <string name="form_save_event_cf926c" formatted="false">Зберегти подію</string>
-    <string name="form_save_to_list_7931f7" formatted="false">Зберегти до списку</string>
-    <string name="form_saved_events_f9cdab" formatted="false">Збережені події</string>
-    <string name="form_saving_event_860980" formatted="false">Зберігаємо подію…</string>
-    <string name="form_saving_rating_1cd1af" formatted="false">Зберігаємо оцінку…</string>
-    <string name="form_search_bce064" formatted="false">Пошук</string>
-    <string name="form_search_events_or_users_0705f6" formatted="false">Пошук подій або користувачів</string>
-    <string name="form_select_date_b84a6e" formatted="false">Вибрати дату</string>
-    <string name="form_select_location_a33e96" formatted="false">Вибрати місце</string>
-    <string name="form_selected_category_fb4f11" formatted="false">Вибрана категорія</string>
-    <string name="form_send_to_all_b0b1fd" formatted="false">Надіслати всім</string>
-    <string name="form_send_to_user_9f55b0" formatted="false">Надіслати користувачу</string>
-    <string name="form_settings_c7f73b" formatted="false">Налаштування</string>
-    <string name="form_share_event_a02bc0" formatted="false">Поширити подію</string>
-    <string name="form_show_d97d1e" formatted="false">Показати</string>
-    <string name="form_sign_up_0b8149" formatted="false">Зареєструватися</string>
-    <string name="form_sign_up_2ba402" formatted="false">Зареєструватися</string>
-    <string name="form_sort_by_a2a5bd" formatted="false">Сортування</string>
-    <string name="form_start_again_b6fffc" formatted="false">Почати знову</string>
-    <string name="form_subject_8d183d" formatted="false">Тема *</string>
-    <string name="form_surname_77dfca" formatted="false">Прізвище · необов’язково</string>
-    <string name="form_the_report_will_be_removed_from_the_mo_681911" formatted="false">Скаргу буде видалено з черги модерації.</string>
-    <string name="form_undo_photo_change_e5409f" formatted="false">Скасувати зміну фото</string>
-    <string name="form_user_id_for_direct_email_75a4c2" formatted="false">ID одержувача</string>
-    <string name="form_username_84c290" formatted="false">Ім’я користувача</string>
-    <string name="form_users_57f2b1" formatted="false">Користувачі</string>
-    <string name="form_verify_code_91a22c" formatted="false">Перевірити код</string>
-    <string name="form_write_a_comment_9ea900" formatted="false">Напишіть коментар *</string>
-    <string name="form_your_password_has_been_updated_sign_in_873031" formatted="false">Пароль оновлено. Увійдіть із новим паролем.</string>
-
-    <string name="form_close_bbfa77" formatted="false">Close</string>
-    <string name="form_dismiss_event_preview_8ef4f3" formatted="false">Dismiss event preview</string>
-    <string name="form_events_at_this_location_0a4067" formatted="false">Events at this location</string>
-    <string name="form_label_02a689" formatted="false">Ліцензія та джерело даних</string>
-    <string name="form_label_196688" formatted="false">Фільтри карти</string>
-    <string name="form_label_247198" formatted="false">Усі категорії</string>
-    <string name="form_label_387b53" formatted="false">Застосувати</string>
-    <string name="form_label_3bd980" formatted="false">Повторити завантаження карти</string>
-    <string name="form_label_85e3ea" formatted="false">* — обов’язкове поле</string>
-    <string name="form_label_bc068e" formatted="false">Не вдалося завантажити карту. Перевірте підключення й повторіть спробу.</string>
-    <string name="form_label_f0681c" formatted="false">Фільтри категорій і тегів</string>
-    <string name="form_my_location_fba084" formatted="false">My Location</string>
-    <string name="form_recenter_da67fd" formatted="false">Recenter</string>
-    <string name="form_zoom_in_e59ac8" formatted="false">Zoom In</string>
-    <string name="form_zoom_out_87af1d" formatted="false">Zoom Out</string>
+    <string name="app_name">EVMap</string>
+    <string name="form_10_jpeg_png_webp_5_86955a">Up to 10 photos · JPEG, PNG or WebP · up to 5 MB each</string>
+    <string name="form_1_3_cf714b">Categories * · choose 1 to 3</string>
+    <string name="form_5_79f182">Match any tag · up to 5 tags</string>
+    <string name="form_8_digit_code_d86e15">8-digit code</string>
+    <string name="form_add_comment_7d3764">Add comment</string>
+    <string name="form_add_photo_d14349">Add photos</string>
+    <string name="form_admin_moderation_e37380">Administration</string>
+    <string name="form_all_categories_060be0">All categories</string>
+    <string name="form_all_events_3e83af">All events</string>
+    <string name="form_already_have_an_account_e41e4c">Already have an account?</string>
+    <string name="form_apply_cfea41">Apply</string>
+    <string name="form_avatar_7631b2">Avatar</string>
+    <string name="form_back_b52b36">Back</string>
+    <string name="form_bio_b31fc9">Bio · optional</string>
+    <string name="form_body_718a7e">Message *</string>
+    <string name="form_cancel_77dfd2">Cancel</string>
+    <string name="form_category_a3c686">Category</string>
+    <string name="form_change_password_8c6842">Change password</string>
+    <string name="form_change_photo_ed5690">Change photo</string>
+    <string name="form_check_your_email_fab9f4">Check your email</string>
+    <string name="form_choose_photo_4a7ede">Choose photo</string>
+    <string name="form_confirm_new_password_f85039">Confirm new password</string>
+    <string name="form_confirm_report_4cc623">Confirm report</string>
+    <string name="form_could_not_load_categories_d1a974">Could not load categories.</string>
+    <string name="form_create_an_event_89c8ea">Create event</string>
+    <string name="form_create_event_b8d8b9">Create event</string>
+    <string name="form_create_list_13ca88">Create list</string>
+    <string name="form_create_new_password_6c752f">Create a new password</string>
+    <string name="form_creating_account_27b8a2">Creating account…</string>
+    <string name="form_date_of_birth_951842">Date of birth · optional</string>
+    <string name="form_decisions_af2f32">Decisions</string>
+    <string name="form_delete_event_cb30da">Delete event</string>
+    <string name="form_delete_event_ce712d">Delete this event?</string>
+    <string name="form_delete_f6fdbe">Delete</string>
+    <string name="form_delete_list_35e899">Delete this list?</string>
+    <string name="form_delete_list_a1ebff">Delete list</string>
+    <string name="form_delete_report_b29b7d">Delete this report?</string>
+    <string name="form_delete_report_c669ce">Delete report</string>
+    <string name="form_deleting_event_49befd">Deleting event…</string>
+    <string name="form_dismiss_report_004232">Dismiss report</string>
+    <string name="form_don_t_have_an_account_yet_18d066">Don\'t have an account?</string>
+    <string name="form_done_e9b450">Done</string>
+    <string name="form_edit_event_a70284">Edit event</string>
+    <string name="form_edit_profile_15141e">Edit profile</string>
+    <string name="form_email_84add5">Email</string>
+    <string name="form_email_address_c94d31">Email address</string>
+    <string name="form_email_notifications_b7b0bc">Email notifications</string>
+    <string name="form_email_username_bc2d6a">Email or username</string>
+    <string name="form_enter_a_search_term_9e6ace">Enter a search term</string>
+    <string name="form_enter_the_email_address_linked_to_your_2047b1">Enter the email address linked to your account</string>
+    <string name="form_event_filters_884913">Event filters</string>
+    <string name="form_event_image_5ca338">Event photos</string>
+    <string name="form_event_saved_236441">Event saved</string>
+    <string name="form_events_c5497b">Events</string>
+    <string name="form_filters_96e578">Filters</string>
+    <string name="form_first_name_7e568a">First name</string>
+    <string name="form_forgot_password_5ed117">Reset password</string>
+    <string name="form_grid_view_d44ec8">Grid view</string>
+    <string name="form_header_31341c">Event organiser</string>
+    <string name="form_hide_34d8b6">Hide password</string>
+    <string name="form_label_01b28b">Event location</string>
+    <string name="form_label_03278d">Description *</string>
+    <string name="form_label_0665cc">* Required fields</string>
+    <string name="form_label_07d286">Add a date</string>
+    <string name="form_label_1c0118">Publish this event with a date in the past?</string>
+    <string name="form_label_1de411">Time zone</string>
+    <string name="form_label_240247">New category</string>
+    <string name="form_label_2473f7">Remove end date</string>
+    <string name="form_label_24d4b0">Title *</string>
+    <string name="form_label_359293">Event saved. Complete the remaining photo changes.</string>
+    <string name="form_label_3bd9a4">Review date</string>
+    <string name="form_label_3e3a96">Jazz, outdoors, free</string>
+    <string name="form_label_425438">Search addresses</string>
+    <string name="form_label_4ad268">List name *</string>
+    <string name="form_label_4f7a56">Suggested categories</string>
+    <string name="form_label_4ffa37">Point</string>
+    <string name="form_label_50aa49">Dismiss</string>
+    <string name="form_label_50fbda">Search categories</string>
+    <string name="form_label_5326c4">Draft restored. Changes are saved on this device.</string>
+    <string name="form_label_55874d">Cover</string>
+    <string name="form_label_5749a7">Search</string>
+    <string name="form_label_5f325c">Undo last point</string>
+    <string name="form_label_64638b">Undo photo removal</string>
+    <string name="form_label_6842aa">Confirm</string>
+    <string name="form_label_684b17">Delete this draft?</string>
+    <string name="form_label_6f8da4">Custom area</string>
+    <string name="form_label_8b4c20">Cancel</string>
+    <string name="form_label_92250b">Tags · optional</string>
+    <string name="form_label_98e1d0">This date is in the past</string>
+    <string name="form_label_9bee10">Select</string>
+    <string name="form_label_a62276">Close</string>
+    <string name="form_label_ab958f">Send</string>
+    <string name="form_label_b1cc83">This draft and its local photos will be deleted.</string>
+    <string name="form_label_b86e18">Delete draft</string>
+    <string name="form_label_b93f8d">Photos · optional</string>
+    <string name="form_label_c410e7">Without an end date, this is a one-day event.</string>
+    <string name="form_label_c46f45">Publish</string>
+    <string name="form_label_c85891">Search cities or time zones</string>
+    <string name="form_label_c95c5c">Retry</string>
+    <string name="form_label_d50921">Category *</string>
+    <string name="form_label_d92fa5">Comma-separated tags</string>
+    <string name="form_label_de5be1">Place name *</string>
+    <string name="form_label_eaf989">Delete</string>
+    <string name="form_label_faa5cf">Suggest a category</string>
+    <string name="form_label_faf136">Add a time</string>
+    <string name="form_label_fb3274">City, country, street, address or custom area</string>
+    <string name="form_last_name_adec36">Last name · optional</string>
+    <string name="form_list_view_694bbd">List view</string>
+    <string name="form_load_more_comments_fcf82c">Load more comments</string>
+    <string name="form_log_in_d527bf">Sign in</string>
+    <string name="form_log_out_6e78c9">Sign out</string>
+    <string name="form_logging_in_2b01ab">Signing in…</string>
+    <string name="form_manage_event_529a43">Manage event</string>
+    <string name="form_manage_list_6c7a89">Manage list</string>
+    <string name="form_moderation_28f3eb">Moderation</string>
+    <string name="form_more_options_86c0a3">More options</string>
+    <string name="form_name_709a23">First name</string>
+    <string name="form_new_password_d850ee">New password</string>
+    <string name="form_no_comments_yet_d14da3">No comments yet</string>
+    <string name="form_no_decision_details_were_recorded_91726d">No decision details were recorded.</string>
+    <string name="form_no_events_yet_81ab95">No events yet</string>
+    <string name="form_no_results_found_658e79">No results found</string>
+    <string name="form_open_event_62871b">Open event</string>
+    <string name="form_openstreetmap_contributors_d9f23d">Location data: © OpenStreetMap contributors</string>
+    <string name="form_password_8be3c9">Password</string>
+    <string name="form_password_changed_092a16">Password changed</string>
+    <string name="form_phone_77064d">Phone · optional</string>
+    <string name="form_phone_number_8961d3">Phone · optional</string>
+    <string name="form_please_wait_5afeca">Please wait…</string>
+    <string name="form_profile_ff4fc0">Profile</string>
+    <string name="form_rating_6437b7">Rating</string>
+    <string name="form_reason_f219cc">Reason *</string>
+    <string name="form_recovery_code_3cb5fd">Recovery code *</string>
+    <string name="form_refresh_56e3ba">Refresh</string>
+    <string name="form_refresh_event_d0a191">Refresh event</string>
+    <string name="form_remove_category_8c5f33">Remove category</string>
+    <string name="form_remove_from_list_23a976">Remove from list</string>
+    <string name="form_remove_image_5f94b0">Remove photo</string>
+    <string name="form_remove_photo_c8f5ed">Remove photo</string>
+    <string name="form_rename_list_80b1e8">Rename list</string>
+    <string name="form_report_event_4b44fc">Report event</string>
+    <string name="form_resend_code_1d3cb8">Resend code</string>
+    <string name="form_retry_9f5cd8">Retry</string>
+    <string name="form_retry_categories_2440b5">Retry categories</string>
+    <string name="form_retry_comments_216627">Retry comments</string>
+    <string name="form_retry_photos_e6eaff">Retry photos</string>
+    <string name="form_review_report_29a1c5">Review report</string>
+    <string name="form_save_event_cf926c">Save event</string>
+    <string name="form_save_to_list_7931f7">Save to list</string>
+    <string name="form_saved_events_f9cdab">Saved events</string>
+    <string name="form_saving_event_860980">Saving event…</string>
+    <string name="form_saving_rating_1cd1af">Saving rating…</string>
+    <string name="form_search_bce064">Search</string>
+    <string name="form_search_events_or_users_0705f6">Search events or people</string>
+    <string name="form_select_date_b84a6e">Select date</string>
+    <string name="form_select_location_a33e96">Choose location</string>
+    <string name="form_selected_category_fb4f11">Selected category</string>
+    <string name="form_send_to_all_b0b1fd">Send to all</string>
+    <string name="form_send_to_user_9f55b0">Send to user</string>
+    <string name="form_settings_c7f73b">Settings</string>
+    <string name="form_share_event_a02bc0">Share event</string>
+    <string name="form_show_d97d1e">Show password</string>
+    <string name="form_sign_up_0b8149">Sign up</string>
+    <string name="form_sign_up_2ba402">Sign up</string>
+    <string name="form_sort_by_a2a5bd">Sort by</string>
+    <string name="form_start_again_b6fffc">Start again</string>
+    <string name="form_subject_8d183d">Subject *</string>
+    <string name="form_surname_77dfca">Last name · optional</string>
+    <string name="form_the_report_will_be_removed_from_the_mo_681911">The report will be removed from the moderation queue.</string>
+    <string name="form_undo_photo_change_e5409f">Undo photo change</string>
+    <string name="form_user_id_for_direct_email_75a4c2">Recipient ID</string>
+    <string name="form_username_84c290">Username</string>
+    <string name="form_users_57f2b1">People</string>
+    <string name="form_verify_code_91a22c">Verify code</string>
+    <string name="form_write_a_comment_9ea900">Write a comment *</string>
+    <string name="form_your_password_has_been_updated_sign_in_873031">Your password has been updated. Sign in with your new password.</string>
+    <string name="form_close_bbfa77">Close</string>
+    <string name="form_dismiss_event_preview_8ef4f3">Dismiss event preview</string>
+    <string name="form_events_at_this_location_0a4067">Events at this location</string>
+    <string name="form_label_02a689">Licence and data source</string>
+    <string name="form_label_196688">Map filters</string>
+    <string name="form_label_247198">All categories</string>
+    <string name="form_label_387b53">Apply</string>
+    <string name="form_label_3bd980">Retry map</string>
+    <string name="form_label_85e3ea">* Required fields</string>
+    <string name="form_label_bc068e">Could not load the map. Check your connection and try again.</string>
+    <string name="form_label_f0681c">Category and tag filters</string>
+    <string name="form_my_location_fba084">My Location</string>
+    <string name="form_recenter_da67fd">Recenter</string>
+    <string name="form_zoom_in_e59ac8">Zoom In</string>
+    <string name="form_zoom_out_87af1d">Zoom Out</string>
+    <string name="nav_feed">Feed</string>
+    <string name="nav_map">Map</string>
+    <string name="nav_create">Create</string>
+    <string name="nav_chats">Chats</string>
+    <string name="nav_profile">Profile</string>
+    <string name="discover_city">Discover your city</string>
+    <string name="events_nearby">Events nearby</string>
+    <string name="open_map">Explore the map</string>
+    <string name="events_search_hint">Events, people, places</string>
+    <string name="worth_exploring">Worth exploring</string>
+    <string name="near_you">Near you</string>
+    <string name="all">All</string>
+    <string name="categories">Categories</string>
+    <string name="essentials">The essentials</string>
+    <string name="place_and_time">Place &amp; time</string>
+    <string name="optional">Optional</string>
+    <string name="more_options">More options</string>
+    <string name="date_optional_hint">You can publish without a date</string>
+    <string name="category_selection_hint">Choose 1 to 3 categories</string>
+    <string name="photos_hint">Up to 10 photos · the first is your cover</string>
+    <string name="draft_saved_hint">Your draft is saved on this device.</string>
+    <string name="welcome_back">Welcome back</string>
+    <string name="auth_tagline">Find your places.\nMeet your people.</string>
+    <string name="sign_in_hint">Sign in to save events and connect with people.</string>
+    <string name="my_profile">My profile</string>
+    <string name="my_events">My events</string>
+    <string name="user_events">Events</string>
+    <string name="followers">followers</string>
+    <string name="following">following</string>
+    <string name="follow">Follow</string>
+    <string name="message">Message</string>
+    <string name="saved">Saved</string>
+    <string name="edit">Edit</string>
+    <string name="rating_count">%1$s (%2$d)</string>
+    <string name="no_ratings">No ratings yet</string>
+    <string name="event_organiser">Event organiser</string>
+    <string name="no_date">Date to be announced</string>
+    <string name="photo_number">Event photo %1$d</string>
+    <string name="photo_order">Photo %1$d</string>
+    <string name="photo_cover_suffix"> · Cover</string>
+    <string name="search_title">Find your thing</string>
+    <string name="recent_searches">Recent searches</string>
+    <string name="popular_categories">Popular categories</string>
+    <string name="search_empty_title">Your city is full of discoveries</string>
+    <string name="search_empty_hint">Search by event name, place or organiser.</string>
+    <string name="location_optional_hint">City, country, address or an area on the map</string>
+    <string name="time_zone_value">Time zone: %1$s</string>
+    <string name="start_time_value">Start: %1$s</string>
+    <string name="end_time_value">End: %1$s</string>
+    <string name="tags_hint">Up to 5 comma-separated tags, up to 30 characters each</string>
+    <string name="loading">Loading…</string>
+    <string name="saving">Saving…</string>
+    <string name="retry_publish">Retry publication</string>
+    <string name="birthday_hint">Date of birth · YYYY-MM-DD · optional</string>
+    <string name="counter">%1$d / %2$d</string>
+    <string name="appearance">Appearance</string>
+    <string name="evening_theme">Lavender Evening</string>
+    <string name="language">Language</string>
+    <string name="english">English</string>
+    <string name="personalisation">Personalisation</string>
+    <string name="account">Account</string>
+    <string name="profile_edit_hint">Name, username, contact details and avatar</string>
+    <string name="saved_lists_hint">Events you want to come back to</string>
+    <string name="empty_saved_hint">Save an event to start your first collection.</string>
+    <string name="events_heading">Events</string>
+    <string name="event_count_one">event</string>
+    <string name="event_count_many">events</string>
+    <string name="create_account_hint">Get closer to the events you love.</string>
+    <string name="required_fields">* Required fields</string>
+    <string name="username_hint">1–20 characters</string>
+    <string name="password_hint">At least 6 characters · up to 72 UTF-8 bytes</string>
+    <string name="sign_in">Sign in</string>
+    <string name="sign_up">Sign up</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="back_to_sign_in">Back to sign in</string>
+    <string name="event_cover">Event cover</string>
+    <string name="private_phone_hint">Your phone number is hidden from your public profile.</string>
+    <string name="create_account">Create account</string>
+    <string name="ui_no_followers_yet_dc773">No followers yet</string>
+    <string name="ui_no_followed_users_yet_6e6be">No followed users yet</string>
+    <string name="ui_following_90eeb">Following</string>
+    <string name="ui_event_details_bc2a9">Event details</string>
+    <string name="ui_view_organiser_profile_a73b0">View organiser profile</string>
+    <string name="ui_delete_selected_8516a">Delete selected</string>
+    <string name="ui_find_someone_and_start_a_conversation_549f6">Find someone and start a conversation.</string>
+    <string name="ui_find_people_b0778">Find people</string>
+    <string name="ui_reconnect_6988b">Reconnect</string>
+    <string name="ui_no_messages_yet_c0492">No messages yet</string>
+    <string name="ui_retry_send_6a2d9">Retry send</string>
+    <string name="ui_remove_e9639">Remove</string>
+    <string name="ui_send_attachment_19df4">Send attachment</string>
+    <string name="ui_cancel_recording_fda84">Cancel recording</string>
+    <string name="ui_stop_recording_ee0d9">Stop recording</string>
 </resources>

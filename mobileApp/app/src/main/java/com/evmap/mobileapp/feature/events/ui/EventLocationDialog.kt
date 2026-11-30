@@ -1,4 +1,8 @@
 package com.evmap.mobileapp.feature.events.ui
+
+import core.ui.components.AppTextField
+import core.ui.components.AppOutlinedButton
+import core.ui.components.AppButton
 import androidx.compose.ui.res.stringResource
 import com.evmap.mobileapp.R
 
@@ -40,17 +44,17 @@ internal fun EventLocationDialog(state: EventFormState,viewModel: EventFormViewM
             Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.form_label_01b28b),style=MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.form_label_fb3274))
-                OutlinedTextField(state.locationQuery,viewModel::updateLocationQuery,label={Text(stringResource(R.string.form_label_425438))},singleLine=true,modifier=Modifier.fillMaxWidth())
-                Button(onClick={viewModel.searchLocation()},enabled=!state.locationSearching && state.locationQuery.trim().length>=2) {Text(stringResource(R.string.form_label_5749a7))}
+                AppTextField(state.locationQuery,viewModel::updateLocationQuery,label={Text(stringResource(R.string.form_label_425438))},singleLine=true,modifier=Modifier.fillMaxWidth())
+                AppButton(onClick={viewModel.searchLocation()},enabled=!state.locationSearching && state.locationQuery.trim().length>=2) {Text(stringResource(R.string.form_label_5749a7))}
                 if(state.locationSearching) LinearProgressIndicator(Modifier.fillMaxWidth())
                 state.locationError?.let {Text(it,color=MaterialTheme.colorScheme.error)}
                 state.locationResults.take(10).forEach { item->
-                    OutlinedButton(onClick={selected=item;name=item.name;points=emptyList()},modifier=Modifier.fillMaxWidth()) {Text(item.address ?: item.name)}
+                    AppOutlinedButton(onClick={selected=item;name=item.name;points=emptyList()},modifier=Modifier.fillMaxWidth()) {Text(item.address ?: item.name)}
                 }
                 Text(stringResource(R.string.form_openstreetmap_contributors_d9f23d),style=MaterialTheme.typography.bodySmall)
                 TextButton(onClick={uriHandler.openUri("https://www.openstreetmap.org/copyright")}) { Text(stringResource(R.string.form_label_02a689)) }
                 Row { FilterChip(!polygon,{polygon=false;selected=null;points=emptyList()},label={Text(stringResource(R.string.form_label_4ffa37))});Spacer(Modifier.width(8.dp));FilterChip(polygon,{polygon=true;selected=null;points=emptyList()},label={Text(stringResource(R.string.form_label_6f8da4))}) }
-                Text(if(polygon) "Натискайте на карту, щоб додати вершини контуру" else "Виберіть результат пошуку або натисніть на карту")
+                Text(if(polygon) "Tap the map to add points to your area" else "Choose a search result or tap the map")
                 MapSurface(initialCamera=MapCameraUi(50.4501,30.5234,10f),pins=emptyList(),clusters=emptyList(),location=null,commands=remember {emptyFlow()},styleAttempt=mapAttempt,onStyleStatus={mapStatus=it},onViewport={_,_->},onPins={},onCluster={_,_->},onBackground={},modifier=Modifier.fillMaxWidth().height(320.dp),pickerPoints=points,selectedGeometry=selected?.geometry,onPick={lat,lng->selected=null;points=if(polygon) (points+(lat to lng)).take(500) else listOf(lat to lng)})
                 MapAttribution(Modifier.fillMaxWidth())
                 if(mapStatus==MapStyleStatus.LOADING) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -59,10 +63,10 @@ internal fun EventLocationDialog(state: EventFormState,viewModel: EventFormViewM
                     TextButton(onClick={mapAttempt++}) {Text(stringResource(R.string.form_label_3bd980))}
                 }
                 if(points.isNotEmpty()) TextButton(onClick={points=points.dropLast(1)}) {Text(stringResource(R.string.form_label_5f325c))}
-                if(polygon) Text("Вершин: ${points.size}/500 · потрібно щонайменше 3")
-                OutlinedTextField(name,{name=it},enabled=selected==null,label={Text(stringResource(R.string.form_label_de5be1))},isError=name.length>200,supportingText={Text("${name.length}/200")},modifier=Modifier.fillMaxWidth())
+                if(polygon) Text("Points: ${points.size}/500 · at least 3 required")
+                AppTextField(name,{name=it},enabled=selected==null,label={Text(stringResource(R.string.form_label_de5be1))},isError=name.length>200,supportingText={Text("${name.length}/200")},modifier=Modifier.fillMaxWidth())
                 error?.let {Text(it,color=MaterialTheme.colorScheme.error)}
-                Button(onClick={
+                AppButton(onClick={
                     saving=true;error=null
                     scope.launch {
                         try {
@@ -74,7 +78,7 @@ internal fun EventLocationDialog(state: EventFormState,viewModel: EventFormViewM
                             viewModel.confirmLocation(item);onDismiss()
                         } catch(ex: kotlinx.coroutines.CancellationException) {throw ex} catch(ex: Exception) {error=ex.eventError()} finally {saving=false}
                     }
-                },enabled=!saving && name.trim().length in 1..200 && (selected!=null || if(polygon) points.size>=3 else points.size==1),modifier=Modifier.fillMaxWidth()) {Text(if(saving) "Зберігаємо…" else "Підтвердити місце")}
+                },enabled=!saving && name.trim().length in 1..200 && (selected!=null || if(polygon) points.size>=3 else points.size==1),modifier=Modifier.fillMaxWidth()) {Text(if(saving) "Saving…" else "Confirm location")}
                 TextButton(onClick=onDismiss,enabled=!saving) {Text(stringResource(R.string.form_label_8b4c20))}
             }
         }

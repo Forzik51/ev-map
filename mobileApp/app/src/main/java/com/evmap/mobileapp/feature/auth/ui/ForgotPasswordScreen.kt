@@ -46,7 +46,7 @@ fun ForgotPasswordScreen(
             text = stringResource(R.string.form_forgot_password_5ed117),
             style = MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Start,
             modifier = Modifier.fillMaxWidth()
             //modifier = Modifier.align(Alignment.CenterHorizontally)
         )
@@ -57,7 +57,7 @@ fun ForgotPasswordScreen(
             text = stringResource(R.string.form_enter_the_email_address_linked_to_your_2047b1),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Start,
             modifier = Modifier.fillMaxWidth()
             //modifier = Modifier.align(Alignment.CenterHorizontally)
         )

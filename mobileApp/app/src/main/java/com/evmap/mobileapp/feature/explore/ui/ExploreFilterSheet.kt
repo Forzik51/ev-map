@@ -1,4 +1,6 @@
 package feature.explore.ui
+
+import core.ui.components.AppTextField
 import androidx.compose.ui.res.stringResource
 import com.evmap.mobileapp.R
 
@@ -15,7 +17,6 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,6 +28,8 @@ import androidx.compose.ui.Modifier
 import com.evmap.mobileapp.core.data.dto.EventCategoryDto
 import core.designsystem.Spacing
 import core.ui.components.PrimaryButton
+import core.ui.components.CategoryChip
+import core.ui.components.ChipsFlowRow
 import feature.explore.ExploreFilters
 import feature.explore.ExploreSort
 
@@ -59,19 +62,17 @@ fun ExploreFilterSheet(
                 options = ExploreSort.entries.map { it to it.label },
                 onSelect = onSortChange,
             )
-            FilterDropdown(
-                label = stringResource(R.string.form_category_a3c686),
-                value = categoryOptions.firstOrNull { it.first == filters.categoryId }?.second ?: stringResource(R.string.form_selected_category_fb4f11),
-                options = categoryOptions,
-                onSelect = onCategoryChange,
-            )
+            Text(stringResource(R.string.categories),style=MaterialTheme.typography.titleMedium)
+            ChipsFlowRow { categoryOptions.forEach { (id,name) ->
+                CategoryChip(name,id==filters.categoryId,{onCategoryChange(id)})
+            } }
             if (loadingCategories) {
                 CircularProgressIndicator()
             } else if (categoryLoadFailed) {
                 Text(stringResource(R.string.form_could_not_load_categories_d1a974), color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = onRetryCategories) { Text(stringResource(R.string.form_retry_9f5cd8)) }
             }
-            OutlinedTextField(filters.tagsText,onTagsChange,label={ Text(stringResource(R.string.form_label_d92fa5)) },supportingText={Text(stringResource(R.string.form_5_79f182))},modifier=Modifier.fillMaxWidth())
+            AppTextField(filters.tagsText,onTagsChange,label={ Text(stringResource(R.string.form_label_d92fa5)) },supportingText={Text(stringResource(R.string.form_5_79f182))},modifier=Modifier.fillMaxWidth())
             PrimaryButton(text = stringResource(R.string.form_apply_cfea41), onClick = onApply, modifier = Modifier.fillMaxWidth())
         }
     }
@@ -87,7 +88,7 @@ private fun <T> FilterDropdown(
 ) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
+        AppTextField(
             value = value,
             onValueChange = {},
             readOnly = true,

@@ -2,6 +2,7 @@ package app
 
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import feature.auth.AuthFeature
 import feature.chat.ChatFeature
@@ -42,7 +43,7 @@ fun NavGraph(
         MapFeature.registerGraph(
             navGraphBuilder = this,
             onNavigateToRoute = { route ->
-                navController.navigate(route)
+                navController.navigateInApp(route)
             },
             onNavigateUp = {
                 navController.navigateUp()
@@ -52,7 +53,7 @@ fun NavGraph(
         FeedFeature.registerGraph(
             navGraphBuilder = this,
             onNavigateToRoute = { route ->
-                navController.navigate(route)
+                navController.navigateInApp(route)
             },
             onNavigateUp = {
                 navController.navigateUp()
@@ -61,7 +62,7 @@ fun NavGraph(
 
         ExploreFeature.registerGraph(
             navGraphBuilder = this,
-            onNavigateToRoute = { route -> navController.navigate(route) },
+            onNavigateToRoute = { route -> navController.navigateInApp(route) },
             onNavigateUp = { navController.navigateUp() }
         )
 
@@ -73,7 +74,7 @@ fun NavGraph(
         ProfileFeature.registerGraph(
             navGraphBuilder = this,
             onNavigateToRoute = { route ->
-                navController.navigate(route)
+                navController.navigateInApp(route)
             },
             onNavigateUp = {
                 navController.navigateUp()
@@ -83,7 +84,7 @@ fun NavGraph(
         FollowFeature.registerGraph(
             navGraphBuilder = this,
             onNavigateToRoute = { route ->
-                navController.navigate(route)
+                navController.navigateInApp(route)
             },
             onNavigateUp = {
                 navController.navigateUp()
@@ -93,7 +94,7 @@ fun NavGraph(
         SavedFeature.registerGraph(
             navGraphBuilder = this,
             onNavigateToRoute = { route ->
-                navController.navigate(route)
+                navController.navigateInApp(route)
             },
             onNavigateUp = {
                 navController.navigateUp()
@@ -103,7 +104,7 @@ fun NavGraph(
         SettingsFeature.registerGraph(
             navGraphBuilder = this,
             onNavigateToRoute = { route ->
-                navController.navigate(route)
+                navController.navigateInApp(route)
             },
             onNavigateUp = {
                 navController.navigateUp()
@@ -113,7 +114,7 @@ fun NavGraph(
         ChatFeature.registerGraph(
             navGraphBuilder = this,
             onNavigateToRoute = { route ->
-                navController.navigate(route)
+                navController.navigateInApp(route)
             },
             onNavigateUp = {
                 navController.navigateUp()
@@ -123,11 +124,21 @@ fun NavGraph(
         ReportsFeature.registerGraph(
             navGraphBuilder = this,
             onNavigateToRoute = { route ->
-                navController.navigate(route)
+                navController.navigateInApp(route)
             },
             onNavigateUp = {
                 navController.navigateUp()
             }
         )
+    }
+}
+
+private fun NavHostController.navigateInApp(route: String) {
+    navigate(route) {
+        launchSingleTop = true
+        if(route in setOf("feed","map","chats","profile")) {
+            restoreState = true
+            popUpTo(graph.findStartDestination().id) { saveState = true }
+        }
     }
 }

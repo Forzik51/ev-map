@@ -1,0 +1,26 @@
+{
+  "foreign_profile_status": 200,
+  "foreign_profile_exposed_fields": [
+    "email",
+    "phone",
+    "birthdate"
+  ],
+  "all_users_status": 200,
+  "all_users_count": 2,
+  "all_users_include_contact_data": true,
+  "all_lists_status": 200,
+  "foreign_private_list_visible": true,
+  "direct_chat_peer_delete_status": 403,
+  "direct_chat_creator_delete_status": 204,
+  "peer_read_after_creator_delete_status": 404,
+  "failed_login_statuses": [
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401
+  ]
+}

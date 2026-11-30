@@ -1,6 +1,6 @@
 package com.evmap.mobileapp.feature.feed
 
-import androidx.compose.material3.MaterialTheme
+import core.designsystem.AppTheme
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -95,7 +95,7 @@ class FeedEventsTest {
     private fun showFeed(feed: Flow<PagingData<EventDto>>) {
         val items = feed.map { page -> page.map(EventDto::toFeedItemUi) }
         compose.setContent {
-            MaterialTheme {
+            AppTheme {
                 FeedEvents(items.collectAsLazyPagingItems(), onOpenItem = {})
             }
         }

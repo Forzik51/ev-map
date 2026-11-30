@@ -11,13 +11,23 @@ import core.ui.model.FeedItemUi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import com.evmap.mobileapp.core.data.dto.EventCategoryDto
 import javax.inject.Inject
 
 @HiltViewModel
 class FeedViewModel @Inject constructor(
-    repo: EventsRepository,
+    private val repo: EventsRepository,
 ) : ViewModel() {
     val feed: Flow<PagingData<FeedItemUi>> =
         repo.feed().map { paging -> paging.map { it.toFeedItemUi() } }.cachedIn(viewModelScope)
+    private val _categories = MutableStateFlow<List<EventCategoryDto>>(emptyList())
+    val categories = _categories.asStateFlow()
+
+    init {
+        viewModelScope.launch { repo.getCategories().onSuccess { _categories.value = it } }
+    }
 
 }

@@ -3,6 +3,7 @@ package com.evmap.mobileapp.app
 import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
+import coil.decode.SvgDecoder
 import com.evmap.mobileapp.BuildConfig
 import dagger.hilt.android.HiltAndroidApp
 import okhttp3.OkHttpClient
@@ -15,7 +16,7 @@ class App : Application(), ImageLoaderFactory {
     lateinit var mediaClient: OkHttpClient
 
     override fun newImageLoader(): ImageLoader =
-        ImageLoader.Builder(this).okHttpClient(mediaClient).build()
+        ImageLoader.Builder(this).okHttpClient(mediaClient).components { add(SvgDecoder.Factory()) }.build()
 
     override fun onCreate() {
         super.onCreate()

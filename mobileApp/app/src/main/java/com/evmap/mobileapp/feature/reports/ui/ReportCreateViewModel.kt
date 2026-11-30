@@ -49,8 +49,8 @@ class ReportCreateViewModel @Inject constructor(
         val categoryId = current.selectedCategoryId
         val description = current.description.trim()
         val errors=buildMap<String,String> {
-            if(categoryId==null) put("categoryId","Виберіть категорію скарги")
-            if(description.isBlank() || description.length>100) put("description","Опишіть проблему, до 100 символів")
+            if(categoryId==null) put("categoryId","Select a report category")
+            if(description.isBlank() || description.length>100) put("description","Describe the issue in up to 100 characters")
         }
         val validationError = when {
             categoryId == null -> "Select report category"

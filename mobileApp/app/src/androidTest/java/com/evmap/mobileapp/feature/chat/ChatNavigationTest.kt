@@ -69,11 +69,11 @@ class ChatNavigationTest {
                     compose.onNodeWithContentDescription("Send").performClick()
                     awaitText("Retry send")
                     compose.onNodeWithText("Retry send").performClick()
-                    awaitText("Sent")
+                    awaitText(" · Sent", substring = true)
                     assertEquals(2, fixture.sendKeys.size)
                     assertEquals(fixture.sendKeys.first(), fixture.sendKeys.last())
                     fixture.peerRead()
-                    awaitText("Read")
+                    awaitText(" · Read", substring = true)
 
                     compose.onNodeWithTag("chat_history").performScrollToIndex(53)
                     compose.waitUntil(15_000) { 51 in fixture.olderAnchors }
@@ -96,8 +96,8 @@ class ChatNavigationTest {
         }
     }
 
-    private fun awaitText(text: String) {
-        compose.waitUntil(15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun awaitText(text: String, substring: Boolean = false) {
+        compose.waitUntil(15_000) { compose.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private class ChatFixture : Closeable {

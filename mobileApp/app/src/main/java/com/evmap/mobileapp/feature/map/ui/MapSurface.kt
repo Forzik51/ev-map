@@ -155,9 +155,9 @@ internal fun MapSurface(
                 if (active) {
                     loaded.addMapLayers()
                     loaded.addSource(GeoJsonSource("evmap-shapes", FeatureCollection.fromFeatures(emptyList<Feature>())))
-                    loaded.addLayer(org.maplibre.android.style.layers.FillLayer("evmap-area-fill","evmap-shapes").withProperties(fillColor("#5267DF"),fillOpacity(0.2f)))
-                    loaded.addLayer(org.maplibre.android.style.layers.LineLayer("evmap-area-line","evmap-shapes").withProperties(lineColor("#5267DF"),lineWidth(3f)))
-                    loaded.addLayer(CircleLayer("evmap-area-points","evmap-shapes").withProperties(circleRadius(5f),circleColor("#5267DF")))
+                    loaded.addLayer(org.maplibre.android.style.layers.FillLayer("evmap-area-fill","evmap-shapes").withProperties(fillColor("#C2A6CE"),fillOpacity(0.2f)))
+                    loaded.addLayer(org.maplibre.android.style.layers.LineLayer("evmap-area-line","evmap-shapes").withProperties(lineColor("#C2A6CE"),lineWidth(3f)))
+                    loaded.addLayer(CircleLayer("evmap-area-points","evmap-shapes").withProperties(circleRadius(5f),circleColor("#C2A6CE")))
                     style = loaded
                     styleStatus(MapStyleStatus.READY)
                     if (view.width > 0 && view.height > 0) readyMap.reportViewport(viewportChanged)
@@ -241,17 +241,17 @@ private fun Style.addMapLayers() {
         addSource(GeoJsonSource(id, FeatureCollection.fromFeatures(emptyList<Feature>())))
     }
     addLayer(CircleLayer(LOCATION_SOURCE, LOCATION_SOURCE).withProperties(
-        circleRadius(8f), circleColor(Color.rgb(22, 113, 240)), circleStrokeColor(Color.WHITE), circleStrokeWidth(2f),
+        circleRadius(8f), circleColor(Color.rgb(243, 126, 155)), circleStrokeColor(Color.rgb(33, 27, 41)), circleStrokeWidth(2f),
     ))
     addLayer(CircleLayer(EVENTS_SOURCE, EVENTS_SOURCE).withProperties(
-        circleRadius(8f), circleColor(Color.rgb(108, 61, 170)), circleStrokeColor(Color.WHITE), circleStrokeWidth(2f),
+        circleRadius(8f), circleColor(Color.rgb(194, 166, 206)), circleStrokeColor(Color.rgb(33, 27, 41)), circleStrokeWidth(2f),
     ))
     addLayer(CircleLayer(CLUSTERS_SOURCE, CLUSTERS_SOURCE).withProperties(
-        circleRadius(18f), circleColor(Color.rgb(84, 48, 142)), circleStrokeColor(Color.WHITE), circleStrokeWidth(2f),
+        circleRadius(18f), circleColor(Color.rgb(69, 51, 78)), circleStrokeColor(Color.rgb(33, 27, 41)), circleStrokeWidth(2f),
     ))
     addLayer(SymbolLayer(CLUSTER_LABELS, CLUSTERS_SOURCE).withProperties(
         textField(Expression.get("count")), textFont(arrayOf("Noto Sans Bold")),
-        textColor(Color.WHITE), textSize(13f), textAllowOverlap(true),
+        textColor(Color.rgb(245, 240, 247)), textSize(13f), textAllowOverlap(true),
     ))
 }
 

@@ -98,11 +98,11 @@ fun GroupItemsScreen(
             SavedListStatus(state, "No events in this list".takeIf { group?.items?.isEmpty() == true }, onRetry)
             if (group != null && group.viewMode == ViewMode.GRID) {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
+                    columns = GridCells.Fixed(2),
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(Spacing.s),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.s),
+                    contentPadding = PaddingValues(Spacing.m),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.m),
                 ) {
                     items(group.items, key = { it.id }) { event ->
                         SavedEventCard(event, group.viewMode, state.busy, onOpenItem, onSaveItem, onRemoveEvent)

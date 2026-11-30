@@ -1,4 +1,7 @@
 package com.evmap.mobileapp.feature.reports.ui
+
+import core.ui.components.AppTextField
+import core.ui.components.AppButton
 import androidx.compose.ui.res.stringResource
 import com.evmap.mobileapp.R
 
@@ -17,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -25,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -139,7 +140,7 @@ fun AdminModerationScreen(
                     Text(stringResource(R.string.form_email_notifications_b7b0bc), style = MaterialTheme.typography.titleLarge)
                 }
                 item {
-                    OutlinedTextField(
+                    AppTextField(
                         value = state.subject,
                         onValueChange = onSubjectChange,
                         label = { Text(stringResource(R.string.form_subject_8d183d)) },
@@ -147,7 +148,7 @@ fun AdminModerationScreen(
                     )
                 }
                 item {
-                    OutlinedTextField(
+                    AppTextField(
                         value = state.body,
                         onValueChange = onBodyChange,
                         label = { Text(stringResource(R.string.form_body_718a7e)) },
@@ -156,7 +157,7 @@ fun AdminModerationScreen(
                     )
                 }
                 item {
-                    OutlinedTextField(
+                    AppTextField(
                         value = state.userId,
                         onValueChange = onUserIdChange,
                         label = { Text(stringResource(R.string.form_user_id_for_direct_email_75a4c2)) },
@@ -165,8 +166,8 @@ fun AdminModerationScreen(
                 }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                        Button(onClick = onSendToAll, enabled = !state.sendingEmail) { Text(stringResource(R.string.form_send_to_all_b0b1fd)) }
-                        Button(onClick = onSendToUser, enabled = !state.sendingEmail) { Text(stringResource(R.string.form_send_to_user_9f55b0)) }
+                        AppButton(onClick = onSendToAll, enabled = !state.sendingEmail) { Text(stringResource(R.string.form_send_to_all_b0b1fd)) }
+                        AppButton(onClick = onSendToUser, enabled = !state.sendingEmail) { Text(stringResource(R.string.form_send_to_user_9f55b0)) }
                     }
                 }
             }

@@ -1,5 +1,8 @@
 package com.evmap.mobileapp.feature.chat.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.evmap.mobileapp.R
+
 import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -58,11 +61,11 @@ fun VoiceRecordBar(
             ) {
                 Icon(
                     imageVector = Icons.Default.Mic,
-                    contentDescription = "Stop recording",
+                    contentDescription = stringResource(R.string.ui_stop_recording_ee0d9),
                     modifier = Modifier.size(24.dp)
                 )
             }
-            TextButton(onClick = onCancel) { Text("Cancel recording") }
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.ui_cancel_recording_fda84)) }
         }
     }
 }

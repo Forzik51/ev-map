@@ -87,22 +87,22 @@ class EventFormUiTest {
         }
         val model=mutableStateOf(newModel())
         try {
-            compose.setContent { EventFormScreen(onBack={},onSaved={},onOpenCatalog={},viewModel=model.value) }
+            compose.setContent { core.designsystem.AppTheme { EventFormScreen(onBack={},onSaved={},onOpenCatalog={},viewModel=model.value) } }
             compose.waitUntil(10_000) { model.value.state.value.ready }
-            compose.onNodeWithContentDescription("Додати фото").assertExists()
-            compose.onAllNodes(hasContentDescription("Фото події",substring=true)).assertCountEquals(0)
-            compose.onNodeWithText("Дата початку *").assertDoesNotExist()
-            compose.onNodeWithText("Опублікувати").performClick()
+            compose.onNodeWithText("Add photos").assertExists()
+            compose.onAllNodes(hasContentDescription("Event photo",substring=true)).assertCountEquals(0)
+            compose.onNodeWithText("Start date *").assertDoesNotExist()
+            compose.onNodeWithText("Publish").performClick()
             compose.waitUntil { model.value.state.value.fieldErrors.size==4 }
             compose.runOnIdle { model.value.updateTitle("Чернетка події") }
             compose.onAllNodes(isToggleable()).onFirst().performClick()
-            compose.onNodeWithText("Дата початку *").assertExists()
+            compose.onNodeWithText("Start date *").assertExists()
             compose.waitUntil(10_000) { drafts.read(999999991,null)?.optString("title")=="Чернетка події" }
             compose.runOnIdle { model.value=newModel() }
             compose.waitUntil(10_000) { model.value.state.value.ready && model.value.state.value.draftRestored }
             assertEquals("Чернетка події",model.value.state.value.title)
             assertTrue(model.value.state.value.dateEnabled)
-            compose.onNodeWithText("Чернетку відновлено. Зміни зберігаються на цьому телефоні.").assertExists()
+            compose.onNodeWithText("Draft restored. Changes are saved on this device.").assertExists()
         } finally {
             compose.runOnIdle {stores.forEach(ViewModelStore::clear)}
             drafts.clear(999999991,null)

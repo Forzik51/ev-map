@@ -1,4 +1,7 @@
 package feature.saved.ui
+
+import core.ui.components.AppTextField
+import core.ui.components.AppButton
 import androidx.compose.ui.res.stringResource
 import com.evmap.mobileapp.R
 
@@ -11,10 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,7 +38,7 @@ internal fun SavedListDialogs(state: SavedUiState, viewModel: SavedViewModel) {
                 title = { Text(if (creating) stringResource(R.string.form_create_list_13ca88) else stringResource(R.string.form_rename_list_80b1e8)) },
                 text = { ListNameInput(state, viewModel::updateName) },
                 confirmButton = {
-                    Button(onClick = viewModel::saveName, enabled = !state.busy) {
+                    AppButton(onClick = viewModel::saveName, enabled = !state.busy) {
                         Text(if (state.writing) "Saving…" else if (creating) "Create" else "Rename")
                     }
                 },
@@ -54,7 +55,7 @@ internal fun SavedListDialogs(state: SavedUiState, viewModel: SavedViewModel) {
                 }
             },
             confirmButton = {
-                Button(onClick = viewModel::deleteList, enabled = !state.busy) {
+                AppButton(onClick = viewModel::deleteList, enabled = !state.busy) {
                     Text(if (state.writing) "Deleting…" else stringResource(R.string.form_delete_f6fdbe))
                 }
             },
@@ -72,13 +73,13 @@ internal fun SavedListPicker(state: SavedUiState, viewModel: SavedViewModel, onC
             if (saved != null) {
                 Text(stringResource(R.string.form_event_saved_236441), style = MaterialTheme.typography.headlineSmall)
                 Text("Added to $saved")
-                Button(onClick = onClose) { Text(stringResource(R.string.form_done_e9b450)) }
+                AppButton(onClick = onClose) { Text(stringResource(R.string.form_done_e9b450)) }
             } else if (state.dialog == SavedDialog.NAME) {
                 Text(stringResource(R.string.form_create_list_13ca88), style = MaterialTheme.typography.headlineSmall)
                 ListNameInput(state, viewModel::updateName)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     TextButton(onClick = viewModel::dismissDialog, enabled = !state.writing) { Text(stringResource(R.string.form_cancel_77dfd2)) }
-                    Button(onClick = viewModel::saveName, enabled = !state.busy) {
+                    AppButton(onClick = viewModel::saveName, enabled = !state.busy) {
                         Text(if (state.writing) "Creating…" else "Create")
                     }
                 }
@@ -106,7 +107,7 @@ internal fun SavedListPicker(state: SavedUiState, viewModel: SavedViewModel, onC
 
 @Composable
 private fun ListNameInput(state: SavedUiState, onChange: (String) -> Unit) {
-    OutlinedTextField(
+    AppTextField(
         value = state.nameDraft,
         onValueChange = onChange,
         label = { Text(stringResource(R.string.form_label_4ad268)) },

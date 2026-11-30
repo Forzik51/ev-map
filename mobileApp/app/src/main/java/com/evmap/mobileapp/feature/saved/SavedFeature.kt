@@ -39,6 +39,7 @@ object SavedFeature : FeatureEntry {
                 onAddGroup = viewModel::openNameDialog,
                 onRetry = viewModel::load,
                 onBack = onNavigateUp,
+                onNavigate = onNavigateToRoute,
             )
             SavedListDialogs(state, viewModel)
         }

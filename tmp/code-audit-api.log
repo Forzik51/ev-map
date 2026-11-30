@@ -1,0 +1,94 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-11-30T19:39:08.494+01:00  INFO 24312 --- [serverApp] [           main] c.e.serverapp.ServerAppApplicationKt     : Starting ServerAppApplicationKt v0.0.1-SNAPSHOT using Java 21.0.8 with PID 24312 (C:\Users\super\ev_map\serverApp\build\libs\serverApp-0.0.1-SNAPSHOT.jar started by super in C:\Users\super\ev_map)
+2026-11-30T19:39:08.506+01:00  INFO 24312 --- [serverApp] [           main] c.e.serverapp.ServerAppApplicationKt     : The following 1 profile is active: "local"
+2026-11-30T19:39:14.766+01:00  INFO 24312 --- [serverApp] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T19:39:15.065+01:00  INFO 24312 --- [serverApp] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 240 ms. Found 1 JPA repository interface.
+2026-11-30T19:39:20.285+01:00  INFO 24312 --- [serverApp] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 18089 (http)
+2026-11-30T19:39:20.381+01:00  INFO 24312 --- [serverApp] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-11-30T19:39:20.381+01:00  INFO 24312 --- [serverApp] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.44]
+2026-11-30T19:39:20.549+01:00  INFO 24312 --- [serverApp] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-11-30T19:39:20.553+01:00  INFO 24312 --- [serverApp] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 11695 ms
+2026-11-30T19:39:23.049+01:00  INFO 24312 --- [serverApp] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-11-30T19:39:23.887+01:00  INFO 24312 --- [serverApp] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@18483b8b
+2026-11-30T19:39:23.893+01:00  INFO 24312 --- [serverApp] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-11-30T19:39:24.021+01:00  INFO 24312 --- [serverApp] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://127.0.0.1:15439/evmap_audit_api (PostgreSQL 17.6)
+2026-11-30T19:39:24.172+01:00  INFO 24312 --- [serverApp] [           main] o.f.core.internal.database.base.Schema   : Creating schema "evmap" ...
+2026-11-30T19:39:24.190+01:00  INFO 24312 --- [serverApp] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "evmap"."flyway_schema_history" ...
+2026-11-30T19:39:24.411+01:00  INFO 24312 --- [serverApp] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "evmap": null
+2026-11-30T19:39:24.779+01:00  INFO 24312 --- [serverApp] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "evmap" to version "12 - schema"
+2026-11-30T19:39:24.816+01:00  WARN 24312 --- [serverApp] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: schema "evmap" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+2026-11-30T19:39:27.709+01:00  INFO 24312 --- [serverApp] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "evmap" to version "13 - profile event paging"
+2026-11-30T19:39:27.955+01:00  INFO 24312 --- [serverApp] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "evmap" to version "14 - event schedule and limits"
+2026-11-30T19:39:28.024+01:00  INFO 24312 --- [serverApp] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "evmap" to version "15 - location geometry and geocoding"
+2026-11-30T19:39:28.170+01:00  INFO 24312 --- [serverApp] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "evmap" to version "16 - event tags and category requests"
+2026-11-30T19:39:28.271+01:00  INFO 24312 --- [serverApp] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "evmap" to version "17 - event photo order"
+2026-11-30T19:39:28.297+01:00  INFO 24312 --- [serverApp] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "evmap" to version "18 - event creation requests"
+2026-11-30T19:39:28.316+01:00  INFO 24312 --- [serverApp] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "evmap" to version "19 - optional profile fields"
+2026-11-30T19:39:28.370+01:00  INFO 24312 --- [serverApp] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 8 migrations to schema "evmap", now at version v19 (execution time 00:03.434s)
+2026-11-30T19:39:28.877+01:00  INFO 24312 --- [serverApp] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-11-30T19:39:29.383+01:00  INFO 24312 --- [serverApp] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.26.Final
+2026-11-30T19:39:29.549+01:00  INFO 24312 --- [serverApp] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-11-30T19:39:30.840+01:00  INFO 24312 --- [serverApp] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-11-30T19:39:31.160+01:00  INFO 24312 --- [serverApp] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-1)']
+	Database driver: undefined/unknown
+	Database version: 17.6
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-11-30T19:39:34.657+01:00  INFO 24312 --- [serverApp] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-11-30T19:39:34.811+01:00  INFO 24312 --- [serverApp] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-11-30T19:39:41.068+01:00  WARN 24312 --- [serverApp] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-11-30T19:39:44.603+01:00  INFO 24312 --- [serverApp] [           main] o.s.m.s.b.SimpleBrokerMessageHandler     : Starting...
+2026-11-30T19:39:44.604+01:00  INFO 24312 --- [serverApp] [           main] o.s.m.s.b.SimpleBrokerMessageHandler     : BrokerAvailabilityEvent[available=true, SimpleBrokerMessageHandler [org.springframework.messaging.simp.broker.DefaultSubscriptionRegistry@5e9c6d8a]]
+2026-11-30T19:39:44.607+01:00  INFO 24312 --- [serverApp] [           main] o.s.m.s.b.SimpleBrokerMessageHandler     : Started.
+2026-11-30T19:39:44.661+01:00  INFO 24312 --- [serverApp] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 18089 (http) with context path '/'
+2026-11-30T19:39:44.695+01:00  INFO 24312 --- [serverApp] [           main] c.e.serverapp.ServerAppApplicationKt     : Started ServerAppApplicationKt in 39.323 seconds (process running for 42.821)
+2026-11-30T19:39:44.952+01:00  INFO 24312 --- [serverApp] [MessageBroker-1] org.jooq.Constants                       : 
+                                      
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@@@@@@@@@@@@@@@@  @@        @@@@@@@@@@
+@@@@@@@@@@@@@@@@@@@@        @@@@@@@@@@
+@@@@@@@@@@@@@@@@  @@  @@    @@@@@@@@@@
+@@@@@@@@@@  @@@@  @@  @@    @@@@@@@@@@
+@@@@@@@@@@        @@        @@@@@@@@@@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@@@@@@@@@@        @@        @@@@@@@@@@
+@@@@@@@@@@    @@  @@  @@@@  @@@@@@@@@@
+@@@@@@@@@@    @@  @@  @@@@  @@@@@@@@@@
+@@@@@@@@@@        @@  @  @  @@@@@@@@@@
+@@@@@@@@@@        @@        @@@@@@@@@@
+@@@@@@@@@@@@@@@@@@@@@@@  @@@@@@@@@@@@@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@  Thank you for using jOOQ 3.19.25 (Build date: 2025-08-12T11:24:14Z)
+                                      
+2026-11-30T19:39:44.957+01:00  INFO 24312 --- [serverApp] [MessageBroker-1] org.jooq.Constants                       : 
+
+jOOQ tip of the day: Synthetic primary keys / foreign keys are very helpful when working with views: https://www.jooq.org/doc/latest/manual/code-generation/codegen-advanced/codegen-config-database/codegen-database-synthetic-objects/codegen-database-synthetic-fks/
+
+2026-11-30T19:39:45.317+01:00  INFO 24312 --- [serverApp] [MessageBroker-1] o.j.i.D.logVersionSupport                : Version                  : Database version is supported by dialect POSTGRES: 17.6
+2026-11-30T19:39:45.447+01:00  INFO 24312 --- [serverApp] [.1-18089-exec-3] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-30T19:39:45.447+01:00  INFO 24312 --- [serverApp] [.1-18089-exec-3] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-11-30T19:39:45.450+01:00  INFO 24312 --- [serverApp] [.1-18089-exec-3] o.s.web.servlet.DispatcherServlet        : Completed initialization in 3 ms
+2026-11-30T19:39:46.705+01:00  INFO 24312 --- [serverApp] [.1-18089-exec-4] c.e.s.f.auth.application.AuthService     : Successful login for userId=1
+2026-11-30T19:39:47.239+01:00  INFO 24312 --- [serverApp] [.1-18089-exec-7] c.e.s.f.auth.application.AuthService     : Successful login for userId=2
+2026-11-30T19:39:48.046+01:00  WARN 24312 --- [serverApp] [.1-18089-exec-4] c.e.s.f.auth.application.AuthService     : Failed login for usernameOrEmail=audit_a
+2026-11-30T19:39:48.166+01:00  WARN 24312 --- [serverApp] [.1-18089-exec-7] c.e.s.f.auth.application.AuthService     : Failed login for usernameOrEmail=audit_a
+2026-11-30T19:39:48.300+01:00  WARN 24312 --- [serverApp] [.1-18089-exec-8] c.e.s.f.auth.application.AuthService     : Failed login for usernameOrEmail=audit_a
+2026-11-30T19:39:48.433+01:00  WARN 24312 --- [serverApp] [.1-18089-exec-2] c.e.s.f.auth.application.AuthService     : Failed login for usernameOrEmail=audit_a
+2026-11-30T19:39:48.567+01:00  WARN 24312 --- [serverApp] [.1-18089-exec-5] c.e.s.f.auth.application.AuthService     : Failed login for usernameOrEmail=audit_a
+2026-11-30T19:39:48.723+01:00  WARN 24312 --- [serverApp] [.1-18089-exec-6] c.e.s.f.auth.application.AuthService     : Failed login for usernameOrEmail=audit_a
+2026-11-30T19:39:48.887+01:00  WARN 24312 --- [serverApp] [.1-18089-exec-9] c.e.s.f.auth.application.AuthService     : Failed login for usernameOrEmail=audit_a
+2026-11-30T19:39:49.002+01:00  WARN 24312 --- [serverApp] [1-18089-exec-10] c.e.s.f.auth.application.AuthService     : Failed login for usernameOrEmail=audit_a

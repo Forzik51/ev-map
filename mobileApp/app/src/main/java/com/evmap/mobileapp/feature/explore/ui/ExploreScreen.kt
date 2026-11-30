@@ -20,8 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,6 +30,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import core.designsystem.AppTheme
 import core.designsystem.Spacing
 import core.ui.components.SearchField
+import core.ui.components.CategoryChip
+import core.ui.components.ChipsFlowRow
+import core.ui.components.AppIcon
+import core.ui.components.AppSymbol
+import androidx.compose.ui.unit.dp
 import core.ui.components.UserListItem
 import feature.events.ui.components.EventCard
 import feature.explore.ExploreSort
@@ -58,10 +61,10 @@ fun ExploreScreen(
 ) {
     val focus = LocalFocusManager.current
     Scaffold(
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+        modifier = Modifier.fillMaxSize(),
         topBar = {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.s, horizontal = Spacing.s),
+                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(vertical = Spacing.s, horizontal = Spacing.s),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
@@ -89,17 +92,14 @@ fun ExploreScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            TabRow(selectedTabIndex = uiState.selectedTab.ordinal) {
-                Tab(
-                    selected = uiState.selectedTab == ExploreTab.USERS,
-                    onClick = { onSelectTab(ExploreTab.USERS) },
-                    text = { Text(stringResource(R.string.form_users_57f2b1)) },
-                )
-                Tab(
-                    selected = uiState.selectedTab == ExploreTab.EVENTS,
-                    onClick = { onSelectTab(ExploreTab.EVENTS) },
-                    text = { Text(stringResource(R.string.form_events_c5497b)) },
-                )
+            Row(Modifier.fillMaxWidth().padding(horizontal=Spacing.m),horizontalArrangement=Arrangement.spacedBy(Spacing.m)) {
+                CategoryChip(stringResource(R.string.form_events_c5497b),uiState.selectedTab==ExploreTab.EVENTS,{onSelectTab(ExploreTab.EVENTS)})
+                CategoryChip(stringResource(R.string.form_users_57f2b1),uiState.selectedTab==ExploreTab.USERS,{onSelectTab(ExploreTab.USERS)})
+            }
+            if(uiState.selectedTab==ExploreTab.EVENTS && uiState.filters.categoryId!=null) {
+                val name=uiState.categories?.firstOrNull {it.id==uiState.filters.categoryId}?.name
+                    ?: stringResource(R.string.form_selected_category_fb4f11)
+                Row(Modifier.padding(horizontal=Spacing.m)) { CategoryChip(name,true,onOpenFilters) }
             }
 
             val empty = when (uiState.selectedTab) {
@@ -108,7 +108,28 @@ fun ExploreScreen(
             }
             val error = uiState.error
             when {
-                uiState.query.isBlank() -> SearchStatus { Text(stringResource(R.string.form_enter_a_search_term_9e6ace)) }
+                uiState.query.isBlank() -> LazyColumn(
+                    modifier=Modifier.fillMaxSize(),contentPadding=androidx.compose.foundation.layout.PaddingValues(Spacing.m),
+                    verticalArrangement=Arrangement.spacedBy(Spacing.m),
+                ) {
+                    item { Text(stringResource(R.string.search_empty_title),style=MaterialTheme.typography.headlineSmall) }
+                    item { Text(stringResource(R.string.search_empty_hint),color=MaterialTheme.colorScheme.onSurfaceVariant) }
+                    if(uiState.recentQueries.isNotEmpty()) {
+                        item { Text(stringResource(R.string.recent_searches),style=MaterialTheme.typography.titleMedium) }
+                        items(uiState.recentQueries) { query ->
+                            TextButton(onClick={onQueryChange(query);onSearch()},modifier=Modifier.fillMaxWidth()) {
+                                AppIcon(AppSymbol.Search,size=20.dp)
+                                Text(query,Modifier.weight(1f).padding(start=Spacing.s))
+                            }
+                        }
+                    }
+                    if(uiState.selectedTab==ExploreTab.EVENTS && !uiState.categories.isNullOrEmpty()) {
+                        item { Text(stringResource(R.string.popular_categories),style=MaterialTheme.typography.titleMedium) }
+                        item { ChipsFlowRow { uiState.categories.orEmpty().forEach { c ->
+                            CategoryChip(c.name,c.id==uiState.filters.categoryId,{onOpenFilters();onCategoryChange(c.id)})
+                        } } }
+                    }
+                }
                 uiState.loading -> SearchStatus { CircularProgressIndicator() }
                 error != null -> SearchStatus {
                     Text(error, color = MaterialTheme.colorScheme.error)
@@ -116,8 +137,8 @@ fun ExploreScreen(
                 }
                 empty -> SearchStatus { Text(stringResource(R.string.form_no_results_found_658e79)) }
                 else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.s),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.s),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.m),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.m),
                 ) {
                     when (uiState.selectedTab) {
                         ExploreTab.USERS -> items(uiState.users, key = { it.id }) { user ->

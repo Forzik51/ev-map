@@ -1,4 +1,8 @@
 package com.evmap.mobileapp.feature.reports.ui
+
+import core.ui.components.AppTextField
+import core.ui.components.AppOutlinedButton
+import core.ui.components.AppButton
 import androidx.compose.ui.res.stringResource
 import com.evmap.mobileapp.R
 
@@ -15,15 +19,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -98,7 +99,7 @@ fun ReportModerationScreen(
                         Text("${report.categoryName} · ${report.status.label}")
                         Text("Report #${report.id} · Submitted by user #${report.userId}", style = MaterialTheme.typography.bodySmall)
                         Text(report.description)
-                        OutlinedButton(
+                        AppOutlinedButton(
                             onClick = { onOpenEvent(report.eventId) },
                             enabled = !state.saving && !state.deleting,
                         ) { Text(stringResource(R.string.form_open_event_62871b)) }
@@ -107,11 +108,11 @@ fun ReportModerationScreen(
                 if (report.status == ReportStatus.OPEN) {
                     item {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                            Button(
+                            AppButton(
                                 onClick = { onChooseOutcome(ReportStatus.RESOLVED) },
                                 enabled = state.canDecide,
                             ) { Text(stringResource(R.string.form_confirm_report_4cc623)) }
-                            OutlinedButton(
+                            AppOutlinedButton(
                                 onClick = { onChooseOutcome(ReportStatus.DISMISSED) },
                                 enabled = state.canDecide,
                             ) { Text(stringResource(R.string.form_dismiss_report_004232)) }
@@ -143,7 +144,7 @@ fun ReportModerationScreen(
             title = { Text(if (outcome == ReportStatus.RESOLVED) "Confirm report?" else "Dismiss report?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    OutlinedTextField(
+                    AppTextField(
                         value = state.reason,
                         onValueChange = onEditReason,
                         modifier = Modifier.fillMaxWidth(),
@@ -163,7 +164,7 @@ fun ReportModerationScreen(
                 }
             },
             confirmButton = {
-                Button(
+                AppButton(
                     onClick = onSubmitDecision,
                     enabled = state.canDecide && reasonLength in 1..MAX_DECISION_REASON_LENGTH,
                 ) { Text(if (state.saving) "Saving…" else "Save decision") }

@@ -1,67 +1,45 @@
 package core.ui.components
-import androidx.compose.ui.res.stringResource
-import com.evmap.mobileapp.R
 
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import core.designsystem.Spacing
 
 @Composable
 fun CategoryChip(
-    text: String,
-    selected: Boolean,
-    onToggle: () -> Unit,
-    enabled: Boolean = true,
-    modifier: Modifier = Modifier
+    text: String, selected: Boolean, onToggle: () -> Unit, enabled: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
-    FilterChip(
-        onClick = onToggle,
-        label = {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelLarge
-            )
-        },
-        selected = selected,
-        modifier = modifier.height(32.dp),
-        leadingIcon = if (selected) {
-            {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.form_remove_category_8c5f33),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        } else null,
-        shape = MaterialTheme.shapes.medium,
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = enabled,                         // pass through from composable
-            selected = selected,
-            borderColor = MaterialTheme.colorScheme.outline,
-            selectedBorderColor = MaterialTheme.colorScheme.outline,
-            disabledBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-            disabledSelectedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-            selectedBorderWidth = 0.dp
-        )
-    )
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onToggle, enabled = enabled,
+        modifier = modifier.minimumInteractiveComponentSize()
+            .semantics { this.selected = selected; role = Role.Checkbox },
+        shape = RoundedCornerShape(20.dp),
+        color = if (selected) colors.primary else colors.surfaceContainer,
+        contentColor = (if (selected) colors.onPrimary else colors.onSurfaceVariant)
+            .copy(alpha = if (enabled) 1f else 0.38f),
+        border = BorderStroke(1.dp, (if (selected) colors.primary else colors.outline)
+            .copy(alpha = if (enabled) 1f else 0.38f)),
+    ) {
+        Box(Modifier.defaultMinSize(minWidth = 40.dp, minHeight = 40.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center) {
+            Text(text, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+        }
+    }
 }
 

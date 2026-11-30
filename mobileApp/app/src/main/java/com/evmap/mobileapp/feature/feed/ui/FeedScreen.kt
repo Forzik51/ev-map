@@ -8,9 +8,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.evmap.mobileapp.feature.feed.ui.FeedHeader
+import core.designsystem.AppTheme
 import core.designsystem.Spacing
 import core.ui.components.AppBottomBar
-import core.ui.components.SearchField
 import core.ui.model.EventUi
 import core.ui.model.FeedItemUi
 import feature.events.ui.components.EventCard
@@ -45,7 +46,7 @@ private fun FeedScreenPreview() {
         FeedItemUi(id = "2", event = e2)
     )
 
-    FeedScreen(
+    AppTheme { FeedScreen(
         query = "",
         items = sampleItems,
         currentRoute = "feed",
@@ -55,7 +56,7 @@ private fun FeedScreenPreview() {
         onOpenCreate = {},
         onNavigate = {},
         modifier = Modifier
-    )
+    ) }
 }
 
 
@@ -70,7 +71,9 @@ fun FeedScreen(
     onOpenSearch: () -> Unit,
     onOpenCreate: () -> Unit,
     onNavigate: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    categories: List<com.evmap.mobileapp.core.data.dto.EventCategoryDto> = emptyList(),
+    onSaveItem: ((String) -> Unit)? = null,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -85,23 +88,11 @@ fun FeedScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .padding(paddingValues)
         ) {
-            // Search field
-            SearchField(
-                value = query,
-                onValueChange = onQueryChange,
-                placeholder = "Hinted search text",
-                onSearch = onOpenSearch,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.m)
-                    .padding(top = Spacing.m)
-            )
-            
-            Spacer(modifier = Modifier.height(Spacing.m))
-            
+            FeedHeader(query, onQueryChange, categories, onOpenSearch, onOpenSearch,
+                { onOpenSearch() }, { onNavigate("map") }, { onNavigate("events/list") })
+
             // Feed content
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -114,7 +105,8 @@ fun FeedScreen(
                 ) { feedItem ->
                     EventCard(
                         event = feedItem.event,
-                        onClick = { onOpenItem(feedItem.event.id) }
+                        onClick = { onOpenItem(feedItem.event.id) },
+                        onSave = onSaveItem,
                     )
                 }
             }

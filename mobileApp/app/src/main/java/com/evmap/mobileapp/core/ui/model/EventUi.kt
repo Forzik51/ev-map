@@ -9,5 +9,8 @@ data class EventUi(
     val imageUrl: String? = null,
     val rating: Double? = null,
     val reviewCount: Int? = null,
-    val description: String
+    val description: String,
+    val categories: List<String> = emptyList(),
+    val ratingCount: Int = 0,
+    val organiserId: String? = null,
 )

@@ -14,13 +14,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,6 +47,8 @@ import com.evmap.mobileapp.feature.settings.ui.ProfileField
 import core.designsystem.Spacing
 import core.ui.components.AuthTextField
 import core.ui.components.PrimaryButton
+import core.ui.components.AppIcon
+import core.ui.components.AppSymbol
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,12 +65,19 @@ fun ProfileEditScreen(
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) onChooseAvatar(uri)
     }
-    Scaffold(topBar = {
+    Scaffold(bottomBar = {
+        if (state.profile != null) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(Spacing.m)) {
+                PrimaryButton(text = if (state.saving) "Saving…" else "Save changes", onClick = onApply,
+                    enabled = state.hasChanges && !state.saving && !state.saved)
+            }
+        }
+    }, topBar = {
         TopAppBar(
             title = { Text(stringResource(R.string.form_edit_profile_15141e)) },
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.form_back_b52b36))
+                    AppIcon(AppSymbol.Back, stringResource(R.string.form_back_b52b36))
                 }
             },
         )
@@ -118,14 +128,9 @@ fun ProfileEditScreen(
             ProfileInput(state, ProfileField.SURNAME, state.draft.surname.orEmpty(), stringResource(R.string.form_last_name_adec36), onEdit)
             ProfileInput(state, ProfileField.USERNAME, state.draft.username, stringResource(R.string.form_username_84c290), onEdit)
             ProfileInput(state, ProfileField.PHONE, state.draft.phone, stringResource(R.string.form_phone_77064d), onEdit)
-            ProfileInput(state, ProfileField.BIRTHDATE, state.draft.dateOfBirth.orEmpty(), "Дата народження · РРРР-ММ-ДД · необов’язково", onEdit)
+            ProfileInput(state, ProfileField.BIRTHDATE, state.draft.dateOfBirth.orEmpty(), "Date of birth · YYYY-MM-DD · optional", onEdit)
             ProfileInput(state, ProfileField.BIO, state.draft.pageDescription, stringResource(R.string.form_bio_b31fc9), onEdit)
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            PrimaryButton(
-                text = if (state.saving) "Saving…" else stringResource(R.string.form_apply_cfea41),
-                onClick = onApply,
-                enabled = state.hasChanges && !state.saving && !state.saved,
-            )
         }
     }
 }

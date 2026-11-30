@@ -1,5 +1,7 @@
 package com.evmap.mobileapp.feature.reports
 
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -56,7 +58,7 @@ class ReportModerationNavigationTest {
                     compose.onNodeWithContentDescription("Report event").performClick()
                     awaitText("Spam")
                     compose.onNodeWithText("Spam").performClick()
-                    compose.onNode(hasSetTextAction() and hasText("Description")).performTextReplacement("Duplicate listing")
+                    compose.onNode(hasSetTextAction() and hasText("Description *")).performTextReplacement("Duplicate listing")
                     compose.onNodeWithText("Submit report").performClick()
                     awaitDescription("Report event")
                     assertEquals(listOf(SubmittedReport(5L, 2L, "Duplicate listing")), fixture.submissions)
@@ -65,11 +67,11 @@ class ReportModerationNavigationTest {
                 val adminClaim = Base64.getUrlEncoder().withoutPadding().encodeToString("""{"role":"ADMIN"}""".encodeToByteArray())
                 store.save(AuthResponse("fixture.$adminClaim.signature", "fixture-refresh", expiresInSeconds = 3600, userId = 3, username = "moderator"))
                 ActivityScenario.launch(MainActivity::class.java).use {
-                    awaitDescription("Profile")
-                    compose.onNodeWithContentDescription("Profile").performClick()
+                    compose.waitUntil(15_000) { compose.onAllNodesWithTag("nav_profile").fetchSemanticsNodes().isNotEmpty() }
+                    compose.onNodeWithTag("nav_profile").performClick()
                     awaitDescription("Settings")
                     compose.onNodeWithContentDescription("Settings").performClick()
-                    compose.onNodeWithText("Admin moderation").performClick()
+                    compose.onNodeWithText("Administration").performClick()
                     awaitText("Duplicate listing")
                     compose.onNodeWithText("Duplicate listing").performClick()
                     awaitEnabled("Open event")
@@ -80,7 +82,7 @@ class ReportModerationNavigationTest {
                     awaitEnabled("Confirm report")
                     compose.onNodeWithText("Confirm report").performClick()
 
-                    val reason = compose.onNode(hasSetTextAction() and hasText("Reason"))
+                    val reason = compose.onNode(hasSetTextAction() and hasText("Reason", substring = true))
                     reason.performTextReplacement("Confirmed after reviewing the event")
                     compose.onNodeWithText("Save decision").performClick()
                     awaitText("The server could not complete the request. Try again.")

@@ -1,4 +1,7 @@
 package com.evmap.mobileapp.feature.events.ui
+
+import core.ui.components.AppTextField
+import core.ui.components.AppButton
 import androidx.compose.ui.res.stringResource
 import com.evmap.mobileapp.R
 
@@ -14,15 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Report
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -31,7 +31,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +47,12 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.evmap.mobileapp.core.data.dto.EventCommentDto
 import com.evmap.mobileapp.feature.feed.data.toAbsoluteMediaUrl
+import com.evmap.mobileapp.feature.feed.data.toEventUi
+import feature.events.ui.components.EventCover
+import core.ui.components.AppIcon
+import core.ui.components.AppSymbol
+import core.ui.components.CategoryChip
+import androidx.compose.material3.Surface
 import core.designsystem.Spacing
 import core.ui.components.AppBottomBar
 import core.ui.components.ChipsFlowRow
@@ -90,16 +95,16 @@ fun EventDetailsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(event?.name ?: "Event", maxLines = 1) },
+                title = { Text(stringResource(R.string.ui_event_details_bc2a9), maxLines = 1) },
                 navigationIcon = {
                     IconButton(onClick = onBack, enabled = !state.deleting) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.form_back_b52b36))
+                        AppIcon(AppSymbol.Back, stringResource(R.string.form_back_b52b36))
                     }
                 },
                 actions = {
                     if (event != null) {
                         IconButton(onClick = onSave, enabled = !state.deleting) {
-                            Icon(Icons.Outlined.BookmarkAdd, contentDescription = stringResource(R.string.form_save_event_cf926c))
+                            AppIcon(AppSymbol.Bookmark, stringResource(R.string.form_save_event_cf926c))
                         }
                         IconButton(onClick = viewModel::share, enabled = !state.sharing && !state.deleting) {
                             Icon(Icons.Default.Share, contentDescription = stringResource(R.string.form_share_event_a02bc0))
@@ -148,7 +153,8 @@ fun EventDetailsScreen(
             ) {
                 val media = state.photos.mapNotNull { it.imagePath.toAbsoluteMediaUrl() }
                     .ifEmpty { listOfNotNull(event.imagePath.toAbsoluteMediaUrl()) }
-                if (media.isNotEmpty()) item { MediaHeader(media = media) }
+                item { EventCover(event.toEventUi().copy(imageUrl = media.firstOrNull())) }
+                if (media.size > 1) item { MediaHeader(media = media.drop(1)) }
                 state.photosError?.let { error ->
                     item {
                         Text(error, color = MaterialTheme.colorScheme.error)
@@ -157,6 +163,7 @@ fun EventDetailsScreen(
                 }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        Text(event.name, style = MaterialTheme.typography.headlineLarge)
                         event.locationName?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
                         Text(com.evmap.mobileapp.core.ui.formatEventSchedule(event.startsAt,event.dateMode,event.startsOn,event.endsOn,event.timeZone))
                         event.endsAt?.takeIf {event.dateMode=="DATETIME"}?.let { Text("Ends ${it.displayDateTime()}") }
@@ -165,15 +172,15 @@ fun EventDetailsScreen(
                         if (event.categories.isNotEmpty()) {
                             ChipsFlowRow {
                                 event.categories.forEach { category ->
-                                    Text(
-                                        category.name,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        modifier = Modifier.padding(Spacing.xs),
-                                    )
+                                    CategoryChip(category.name, true, {})
                                 }
                             }
                         }
                         Text("${event.repostsCount} shares", style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { onNavigate("profile/${event.userId}") }) {
+                            AppIcon(AppSymbol.Profile)
+                            Text(stringResource(R.string.ui_view_organiser_profile_a73b0), Modifier.padding(start = Spacing.s))
+                        }
                     }
                 }
                 item {
@@ -195,7 +202,7 @@ fun EventDetailsScreen(
                 item {
                     HorizontalDivider()
                     Text("Comments (${event.commentsCount})", style = MaterialTheme.typography.titleMedium)
-                    OutlinedTextField(
+                    AppTextField(
                         value = state.commentText,
                         onValueChange = viewModel::updateComment,
                         label = { Text(stringResource(R.string.form_write_a_comment_9ea900)) },
@@ -205,7 +212,7 @@ fun EventDetailsScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     state.commentError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    Button(
+                    AppButton(
                         onClick = viewModel::sendComment,
                         enabled = state.commentText.isNotBlank() && !state.sendingComment && !state.deleting,
                     ) { Text(if (state.sendingComment) "Sending…" else "Post comment") }
@@ -267,13 +274,15 @@ private fun RatingSection(average: Double?, count: Int, selected: Double?, enabl
 
 @Composable
 private fun CommentRow(comment: EventCommentDto) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Column(Modifier.fillMaxWidth().padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Text(comment.username ?: "User", style = MaterialTheme.typography.labelLarge)
         Text(comment.commentAt.displayDateTime(), style = MaterialTheme.typography.bodySmall)
         Text(comment.text)
     }
+    }
 }
 
 internal fun String?.displayDateTime(): String = runCatching {
-    Instant.parse(this).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM))
-}.getOrDefault(this ?: "Дату не визначено")
+    Instant.parse(this).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withLocale(java.util.Locale.ENGLISH))
+}.getOrDefault(this ?: "Date to be announced")

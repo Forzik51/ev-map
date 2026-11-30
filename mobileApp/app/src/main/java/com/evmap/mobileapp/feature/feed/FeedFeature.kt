@@ -24,6 +24,8 @@ object FeedFeature : FeatureEntry {
                 onOpenSearch = { query -> onNavigateToRoute(ExploreFeature.routeForQuery(query)) },
                 onOpenCatalog = { onNavigateToRoute(EventsFeature.List) },
                 onNavigate = onNavigateToRoute
+                , onOpenFilters = { onNavigateToRoute(ExploreFeature.routeForQuery("", openFilters = true)) },
+                onOpenCategory = { id -> onNavigateToRoute(ExploreFeature.routeForQuery("", id, true)) },
             )
         }
     }

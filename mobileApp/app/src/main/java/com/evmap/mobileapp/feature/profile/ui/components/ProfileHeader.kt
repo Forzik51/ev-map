@@ -3,198 +3,70 @@ package feature.profile.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import core.designsystem.Spacing
+import com.evmap.mobileapp.R
+import core.ui.components.AppButton
+import core.ui.components.AppOutlinedButton
 
 @Composable
 fun ProfileHeader(
-    username: String,
-    followers: Int,
-    following: Int,
-    title: String?,
-    bio: String?,
-    isMe: Boolean,
-    isFollowing: Boolean,
-    onFollowToggle: () -> Unit,
-    onMessage: () -> Unit,
-    onOpenFollowers: () -> Unit,
-    onOpenFollowing: () -> Unit,
-    modifier: Modifier = Modifier,
-    avatarUrl: String? = null,
-    followEnabled: Boolean = true,
-    messageEnabled: Boolean = true,
-    openingChat: Boolean = false,
+    username: String, followers: Int, following: Int, title: String?, bio: String?,
+    isMe: Boolean, isFollowing: Boolean, onFollowToggle: () -> Unit, onMessage: () -> Unit,
+    onOpenFollowers: () -> Unit, onOpenFollowing: () -> Unit, modifier: Modifier = Modifier,
+    avatarUrl: String? = null, followEnabled: Boolean = true, messageEnabled: Boolean = true,
+    openingChat: Boolean = false, onEdit: () -> Unit = {}, onSaved: () -> Unit = {},
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = Spacing.m, vertical = Spacing.s)
-    ) {
-        // Profile info row with avatar and stats
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
-        ) {
-            // Avatar
-            Box(
-                modifier = Modifier
-                    .size(94.dp)
-                    .clip(CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                if (avatarUrl.isNullOrBlank()) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(40.dp)
-                            )
-                        }
-                    }
-                } else {
-                    AsyncImage(
-                        model = avatarUrl,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
+    val name = title?.takeIf { it.isNotBlank() } ?: username
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Surface(Modifier.size(80.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                if (!avatarUrl.isNullOrBlank()) AsyncImage(avatarUrl, null, Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+                else Box(contentAlignment = Alignment.Center) {
+                    Text(name.trim().split(Regex("\\s+")).mapNotNull { it.firstOrNull() }.take(2).joinToString("").uppercase(),
+                        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
-
-            Spacer(modifier = Modifier.width(Spacing.m))
-
-            // Username and stats
-            Column {
-                // Username (only show for "me" profile since others show in top bar)
-                if (isMe) {
-                    Text(
-                        text = username,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(Spacing.s))
-                } else {
-                    Spacer(modifier = Modifier.height(Spacing.m))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(name, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("@${username.removePrefix("@")}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        if (!bio.isNullOrBlank()) Text(bio, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            ProfileStat(followers, stringResource(R.string.followers), onOpenFollowers, Modifier.weight(1f))
+            ProfileStat(following, stringResource(R.string.following), onOpenFollowing, Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (isMe) {
+                AppOutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.edit)) }
+                AppOutlinedButton(onClick = onSaved, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.saved)) }
+            } else {
+                if (isFollowing) AppOutlinedButton(onClick = onFollowToggle, enabled = followEnabled, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.following).replaceFirstChar { it.uppercaseChar() })
+                } else AppButton(onClick = onFollowToggle, enabled = followEnabled, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.follow))
                 }
-
-                Row {
-                    Column(
-                        modifier = Modifier.clickable { onOpenFollowers() }
-                    ) {
-                        Text(
-                            text = String.format("%03d", followers),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "followers",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(Spacing.xl))
-
-                    Column(
-                        modifier = Modifier.clickable { onOpenFollowing() }
-                    ) {
-                        Text(
-                            text = String.format("%03d", following),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "following",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                AppOutlinedButton(onClick = onMessage, enabled = messageEnabled, modifier = Modifier.weight(1f)) {
+                    Text(if (openingChat) "Opening…" else stringResource(R.string.message))
                 }
             }
         }
+    }
+}
 
-        // Bio section
-        if (title != null || bio != null) {
-            Spacer(modifier = Modifier.height(Spacing.m))
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f)
-                ),
-                shape = MaterialTheme.shapes.medium
-            ) {
-                Column(
-                    modifier = Modifier.padding(Spacing.m)
-                ) {
-                    if (title != null) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    if (bio != null) {
-                        if (title != null) {
-                            Spacer(modifier = Modifier.height(Spacing.xs))
-                        }
-                        Text(
-                            text = bio,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
-
-        if (!isMe) {
-            Spacer(modifier = Modifier.height(Spacing.m))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                OutlinedButton(
-                    onClick = onFollowToggle,
-                    enabled = followEnabled,
-                    modifier = Modifier.weight(1f),
-                    shape = MaterialTheme.shapes.large,
-                ) {
-                    Text(if (isFollowing) "Following" else "Follow")
-                }
-                Button(
-                    onClick = onMessage,
-                    enabled = messageEnabled,
-                    modifier = Modifier.weight(1f),
-                    shape = MaterialTheme.shapes.large,
-                ) {
-                    Text(if (openingChat) "Opening…" else "Message")
-                }
-            }
-        }
+@Composable
+private fun ProfileStat(count: Int, label: String, onClick: () -> Unit, modifier: Modifier) {
+    Column(modifier.clickable(onClick = onClick).heightIn(min = 48.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(count.toString(), style = MaterialTheme.typography.headlineSmall)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

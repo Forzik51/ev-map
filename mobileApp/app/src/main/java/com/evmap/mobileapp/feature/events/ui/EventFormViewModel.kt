@@ -39,7 +39,7 @@ class EventFormViewModel @Inject constructor(savedStateHandle: SavedStateHandle,
     @OptIn(FlowPreview::class)
     private fun observeDraft()=viewModelScope.launch {
         state.debounce(400).collect { snapshot ->
-            if(snapshot.ready && snapshot.finishedEventId==null) runCatching { withContext(Dispatchers.IO) { drafts.write(owner,editingId,snapshot) } }.onFailure { _state.update { it.copy(error="Не вдалося зберегти чернетку на телефоні") } }
+            if(snapshot.ready && snapshot.finishedEventId==null) runCatching { withContext(Dispatchers.IO) { drafts.write(owner,editingId,snapshot) } }.onFailure { _state.update { it.copy(error="Could not save the draft on this device") } }
         }
     }
     private var draftJob=observeDraft()
@@ -101,11 +101,11 @@ class EventFormViewModel @Inject constructor(savedStateHandle: SavedStateHandle,
         viewModelScope.launch { try { val selected=locations.select(item);edit { it.copy(locationId=selected.id,locationName=selected.name) };onSelected() } catch(ex: CancellationException) { throw ex } catch(ex: Exception) { _state.update { it.copy(error=ex.eventError()) } } }
     }
     suspend fun createLocation(request: CreateLocationRequest): LocationDto = locations.api.create(request)
-    fun proposeCategory(name: String) { viewModelScope.launch { try { locations.api.propose(mapOf("name" to name.trim()));_state.update { it.copy(error=null,notice="Пропозицію надіслано адміністратору. Поки виберіть «Інше» та додайте тег") } } catch(ex: CancellationException) { throw ex } catch(ex: Exception) { _state.update { it.copy(error=ex.eventError()) } } } }
+    fun proposeCategory(name: String) { viewModelScope.launch { try { locations.api.propose(mapOf("name" to name.trim()));_state.update { it.copy(error=null,notice="Suggestion sent to the administrator. For now, select Other and add a tag.") } } catch(ex: CancellationException) { throw ex } catch(ex: Exception) { _state.update { it.copy(error=ex.eventError()) } } } }
     fun addPhotos(uris: List<Uri>) {
         if(state.value.preparingPhotos || state.value.saving) return
         val count=state.value.existingPhotos.count { it.id !in state.value.photosToDelete }+state.value.pendingPhotos.size
-        if(count+uris.size>10) { _state.update { it.copy(error="Можна додати до 10 фотографій") };return }
+        if(count+uris.size>10) { _state.update { it.copy(error="You can add up to 10 photos") };return }
         _state.update { it.copy(preparingPhotos=true) }
         viewModelScope.launch {
             try { for(uri in uris.distinct()) { val id=UUID.randomUUID().toString();val prepared=photoUploader.prepare(uri,owner,id);_state.update { it.copy(pendingPhotos=it.pendingPhotos+PendingEventPhoto(prepared,id),photoOrder=it.photoOrder+"p:$id") } } }
@@ -122,7 +122,7 @@ class EventFormViewModel @Inject constructor(savedStateHandle: SavedStateHandle,
         if(state.value.saving || state.value.preparingPhotos) return
         viewModelScope.launch {
             try { if(state.value.ready) withContext(Dispatchers.IO) {drafts.write(owner,editingId,state.value)};onDone() }
-            catch(ex: CancellationException) {throw ex} catch(ex: Exception) {_state.update {it.copy(error="Не вдалося зберегти чернетку")}}
+            catch(ex: CancellationException) {throw ex} catch(ex: Exception) {_state.update {it.copy(error="Could not save the draft")}}
         }
     }
     fun deleteDraft() { viewModelScope.launch { draftJob.cancelAndJoin();withContext(Dispatchers.IO) { drafts.clear(owner,editingId) };state.value.pendingPhotos.forEach { photoUploader.removePrepared(it.uri,owner) };_state.value=EventFormState(editing=editingId!=null);draftJob=observeDraft();load() } }
@@ -130,7 +130,7 @@ class EventFormViewModel @Inject constructor(savedStateHandle: SavedStateHandle,
         val snapshot=state.value
         if(!snapshot.ready || snapshot.saving || snapshot.preparingPhotos) return
         val errors=if(snapshot.savedEventId==null && snapshot.submission==null) validateEventForm(snapshot) else emptyMap()
-        if(errors.isNotEmpty()) { _state.update { it.copy(fieldErrors=errors,error="Перевірте позначені поля") };return }
+        if(errors.isNotEmpty()) { _state.update { it.copy(fieldErrors=errors,error="Check the highlighted fields") };return }
         val request=snapshot.submission ?: if(snapshot.savedEventId==null) snapshot.toRequest() else null
         _state.update { it.copy(saving=true,error=null,submission=request) }
         viewModelScope.launch {
@@ -173,16 +173,16 @@ class EventFormViewModel @Inject constructor(savedStateHandle: SavedStateHandle,
 }
 
 internal fun validateEventForm(s: EventFormState): Map<String,String> = buildMap {
-    if(s.title.trim().length !in 1..100) put("name","Укажіть назву до 100 символів")
-    if(s.description.trim().length !in 1..2000) put("description","Укажіть опис до 2000 символів")
-    if(s.locationId==null) put("locationId","Виберіть місце проведення")
-    if(s.categoryIds.size !in 1..3) put("categoryIds","Виберіть від 1 до 3 категорій")
+    if(s.title.trim().length !in 1..100) put("name","Enter a title of up to 100 characters")
+    if(s.description.trim().length !in 1..2000) put("description","Enter a description of up to 2,000 characters")
+    if(s.locationId==null) put("locationId","Choose an event location")
+    if(s.categoryIds.size !in 1..3) put("categoryIds","Select 1 to 3 categories")
     val zone=runCatching { ZoneId.of(s.timeZone) }.getOrNull()
-    if(zone==null) put("timeZone","Виберіть коректний часовий пояс")
-    if(s.dateEnabled && s.startsAt==null) put("startsAt","Виберіть дату початку")
-    if(s.dateEnabled && s.startsAt!=null && s.endsAt!=null && (if(s.timeEnabled || zone==null) s.endsAt.isBefore(s.startsAt) else s.endsAt.atZone(zone).toLocalDate().isBefore(s.startsAt.atZone(zone).toLocalDate()))) put("endsAt","Завершення не може бути раніше початку")
+    if(zone==null) put("timeZone","Choose a valid time zone")
+    if(s.dateEnabled && s.startsAt==null) put("startsAt","Choose a start date")
+    if(s.dateEnabled && s.startsAt!=null && s.endsAt!=null && (if(s.timeEnabled || zone==null) s.endsAt.isBefore(s.startsAt) else s.endsAt.atZone(zone).toLocalDate().isBefore(s.startsAt.atZone(zone).toLocalDate()))) put("endsAt","The end cannot be before the start")
     val tags=s.tagsText.split(',').map(String::trim).filter(String::isNotEmpty)
-    if(tags.size>5 || tags.any { it.length>30 }) put("tags","До 5 тегів, кожен до 30 символів")
+    if(tags.size>5 || tags.any { it.length>30 }) put("tags","Up to 5 tags, up to 30 characters each")
 }
 internal fun EventFormState.toRequest(): CreateEventRequest {
     val errors=validateEventForm(this);require(errors.isEmpty()) { errors.values.first() }
