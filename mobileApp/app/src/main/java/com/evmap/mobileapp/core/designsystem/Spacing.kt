@@ -2,6 +2,7 @@ package core.designsystem
 
 import androidx.compose.ui.unit.dp
 
+/** Wspólne rozmiary odstępów używane przez komponenty Compose. */
 object Spacing {
     val xs = 4.dp
     val s = 8.dp

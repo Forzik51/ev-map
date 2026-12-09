@@ -32,6 +32,7 @@ import java.util.Random
 import java.util.UUID
 import javax.imageio.ImageIO
 
+/** Sprawdza operacje wydarzeń, ich zdjęć, harmonogramu, klasyfikacji i wyszukiwania z rzeczywistą bazą. */
 @EnabledIfEnvironmentVariable(named = "EVMAP_TEST_DB_URL", matches = ".+")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class EventIntegrationTest {
@@ -50,6 +51,7 @@ class EventIntegrationTest {
     private var locationId = 0L
     private var categoryId = 0L
 
+    /** Przechowuje deklaracje powiązane z typem [EventIntegrationTest]. */
     companion object {
         @TempDir @JvmField var mediaRoot: Path? = null
         private val geocoderRequests=java.util.concurrent.atomic.AtomicInteger()
@@ -62,9 +64,11 @@ class EventIntegrationTest {
             }
             start()
         }
+        /** Zatrzymuje zastępczy geokoder po zakończeniu testu. */
         @org.junit.jupiter.api.AfterAll @JvmStatic fun stopGeocoder() { geocoder.stop(0) }
 
 
+        /** Rejestruje konkretne ustawienia wymagane przez środowisko testowe. */
         @JvmStatic @DynamicPropertySource
         fun properties(registry: DynamicPropertyRegistry) {
             PasswordResetIntegrationTest.database(registry)
@@ -73,6 +77,7 @@ class EventIntegrationTest {
         }
     }
 
+    /** Przygotowuje zależności i stan przed każdym testem wydarzeń, ocen, komentarzy i zdjęć. */
     @BeforeEach
     fun setup() {
         owner = login()
@@ -82,6 +87,7 @@ class EventIntegrationTest {
         categoryId = db.fetchOne("SELECT id FROM category ORDER BY id LIMIT 1")!!.get(0, Long::class.java)!!
     }
 
+    /** Sprawdza uprawnienia do edycji i usunięcia wydarzenia oraz zachowanie pozostałych pól. */
     @Test
     fun `only owner or admin can edit and delete, and edit preserves other fields`() {
         val id = create()
@@ -99,6 +105,7 @@ class EventIntegrationTest {
         assertEquals(404, request("GET", "/api/events/$id", owner).statusCode())
     }
 
+    /** Sprawdza stabilne sortowanie stron katalogu po identyfikatorze przy równych datach rozpoczęcia. */
     @Test
     fun `catalog pages sort equal start dates by id`() {
         val first = create("Same date A", "2090-03-22")
@@ -111,6 +118,7 @@ class EventIntegrationTest {
         request("DELETE", "/api/events/$second", owner)
     }
 
+    /** Sprawdza ograniczenie wyników do autora przed zastosowaniem paginacji. */
     @Test
     fun `profile pagination filters author before applying limit and offset`() {
         val authorId = body(request("GET", "/api/users/me", owner))["id"].asLong()
@@ -138,6 +146,7 @@ class EventIntegrationTest {
         }
     }
 
+    /** Sprawdza sprzątanie rekordów właściciela, zachowanie odpowiedzi innych osób oraz plików po wycofaniu. */
     @Test
     fun `account deletion cleans owned records and preserves other users replies and files on rollback`() {
         val ownerId = body(request("GET", "/api/users/me", owner))["id"].asLong()
@@ -173,6 +182,7 @@ class EventIntegrationTest {
         assertEquals(0, db.fetchOne("SELECT count(*) FROM refresh_token WHERE user_id = ?", ownerId)!!.get(0, Int::class.javaObjectType))
     }
 
+    /** Sprawdza stabilny porządek stron strumienia i rozpoznawanie ostatniej pełnej strony. */
     @Test
     fun `feed sorts tied events by id across pages and marks a full last page`() {
         val pageSize = 2
@@ -199,6 +209,7 @@ class EventIntegrationTest {
         }
     }
 
+    /** Sprawdza filtr kategorii oraz sortowanie wyszukanych wydarzeń po ocenie i dacie. */
     @Test
     fun `event search filters by category and supports rating and date sort`() {
         val otherCategory = db.fetchOne("SELECT id FROM category WHERE id <> ? ORDER BY id LIMIT 1", categoryId)!!
@@ -214,6 +225,7 @@ class EventIntegrationTest {
             }
             val encodedTerm = URLEncoder.encode(term, Charsets.UTF_8)
             val path = "/api/search?query=$encodedTerm&type=events&limit=30"
+            /** Zwraca wyniki przygotowane dla odpowiedzi testowej. */
             fun results(parameters: String): List<Long> {
                 val response = request("GET", "$path&$parameters", owner)
                 assertEquals(200, response.statusCode(), response.body().decodeToString())
@@ -228,6 +240,7 @@ class EventIntegrationTest {
         }
     }
 
+    /** Sprawdza zarządzanie własną listą, karty zwracanych wydarzeń i brak podwójnego przypisania. */
     @Test
     fun `saved lists support owned CRUD and return event cards without duplicating membership`() {
         val event = create("Saved event")
@@ -280,6 +293,7 @@ class EventIntegrationTest {
         }
     }
 
+    /** Sprawdza odrzucenie niepoprawnych komentarzy i aktualizację pojedynczego rekordu oceny. */
     @Test
     fun `comments reject invalid text and rating changes update the same row`() {
         val id = create()
@@ -290,6 +304,7 @@ class EventIntegrationTest {
         assertEquals("A useful comment", comments["content"].first()["text"].asText())
         assertEquals(1L, comments["totalElements"].asLong())
 
+        /** Buduje przykładowe wydarzenie potrzebne do testu strumienia. */
         fun feedEvent(): JsonNode = body(request("GET", "/api/events/feed?size=100", owner))["content"]
             .first { it["id"].asLong() == id }
 
@@ -312,6 +327,7 @@ class EventIntegrationTest {
         assertEquals(204, request("DELETE", "/api/events/$id", owner).statusCode())
     }
 
+    /** Sprawdza odłączenie starszych odwołań komentarzy z innych wydarzeń przy usunięciu. */
     @Test
     fun `deleting a legacy event detaches comment references from other events`() {
         val id = create()
@@ -333,6 +349,7 @@ class EventIntegrationTest {
         assertEquals(204, request("DELETE", "/api/events/$otherId", owner).statusCode())
     }
 
+    /** Sprawdza uprawnienia zapisu zdjęcia, idempotencję ponowień i dostęp do plików przez JWT. */
     @Test
     fun `photo writes require ownership, retries reuse the photo, and media requires JWT`() {
         val id = create()
@@ -365,6 +382,9 @@ class EventIntegrationTest {
         assertEquals(204, request("DELETE", "/api/events/$id", owner).statusCode())
     }
 
+    /**
+     * Sprawdza przesyłanie zdjęć powyżej dawnego limitu oraz zachowanie pliku po wycofaniu usunięcia wydarzenia.
+     */
     @Test
     fun `uploads above the old limit work and rolling back event deletion retains the image`() {
         val id = create()
@@ -387,6 +407,7 @@ class EventIntegrationTest {
         assertTrue(Files.notExists(file))
     }
 
+    /** Sprawdza idempotentne tworzenie wydarzenia bez terminu i poprawny odczyt na obsługiwanych trasach. */
     @Test
     fun `undated creation is idempotent and can be read from every event surface`() {
         val key=UUID.randomUUID().toString()
@@ -407,6 +428,7 @@ class EventIntegrationTest {
         assertEquals(410,request("POST","/api/events",owner,fields).statusCode())
     }
 
+    /** Sprawdza zachowanie dnia kalendarzowego dla terminu bez godziny przy zmianie czasu. */
     @Test
     fun `date-only schedule preserves calendar day across a timezone transition`() {
         val fields=eventFields("Date only").toMutableMap().apply {remove("startsAt");remove("endsAt");put("dateMode","DATE");put("startsOn","2027-03-28");put("timeZone","Europe/Warsaw")}
@@ -422,6 +444,7 @@ class EventIntegrationTest {
         request("DELETE","/api/events/$id",owner)
     }
 
+    /** Sprawdza wyszukiwanie według pełnej geometrii własnego obszaru z filtrem tagów. */
     @Test
     fun `custom area uses its entire geometry for nearby and tag filters`() {
         val geometry="""{"type":"Polygon","coordinates":[[[20,51],[22,51],[22,53],[20,53],[20,51]]]}"""
@@ -442,6 +465,7 @@ class EventIntegrationTest {
         db.execute("DELETE FROM location WHERE id=?",location)
     }
 
+    /** Sprawdza wpływ kolejności na okładkę oraz wymóg uprawnień do zmiany galerii. */
     @Test
     fun `photo order controls the cover and remains owned`() {
         val id=create("Ordered photos")
@@ -456,6 +480,7 @@ class EventIntegrationTest {
         request("DELETE","/api/events/$id",owner)
     }
 
+    /** Sprawdza, że propozycja kategorii wymaga decyzji administratora. */
     @Test
     fun `category proposal needs an administrator decision`() {
         val name="Category ${UUID.randomUUID()}"
@@ -467,6 +492,7 @@ class EventIntegrationTest {
         assertTrue(body(request("GET","/api/events/categories",owner)).any {it["name"].asText()==name})
     }
 
+    /** Sprawdza użycie pamięci podręcznej geokodowania i jednorazowy zapis kandydata. */
     @Test
     fun `external place search is cached and a candidate resolves only once`() {
         val before=geocoderRequests.get()
@@ -484,6 +510,7 @@ class EventIntegrationTest {
         assertEquals(id,body(request("POST","/api/locations/resolve",owner,payload))["id"].asLong())
         assertEquals(404,request("POST","/api/locations/resolve",visitor,payload).statusCode())
     }
+    /** Sprawdza rejestrację bez opcjonalnych danych kontaktowych i walidację podanej daty urodzenia. */
     @Test
     fun `registration accepts missing optional contacts and validates a supplied birthday`() {
         val suffix=UUID.randomUUID().toString().take(12)
@@ -499,6 +526,7 @@ class EventIntegrationTest {
         assertTrue(body(invalid)["fieldErrors"].has("dateOfBirth"))
         request("DELETE","/api/users/${profile["id"].asLong()}",token)
     }
+    /** Sprawdza powstanie tylko jednego wydarzenia przy równoległych ponowieniach publikacji. */
     @Test
     fun `simultaneous publication retries create a single event`() {
         val fields=eventFields("Concurrent publish")+mapOf("clientRequestId" to UUID.randomUUID().toString())
@@ -510,12 +538,52 @@ class EventIntegrationTest {
         request("DELETE","/api/events/${body(a).asLong()}",owner)
     }
 
+    /** Sprawdza idempotentne udostępnianie, odczyt stanu po przeładowaniu i cofnięcie udostępnienia. */
+    @Test
+    fun `reposts are idempotent and the viewer state survives reload and undo`() {
+        val id = create("Repost fixture")
+        val path = "/api/events/$id"
+        /** Odczytuje dane wskazanego zasobu wydarzenia. */
+        fun details(token: String) = body(request("GET", path, token))
+        assertTrue(!details(visitor)["myShared"].asBoolean())
+        repeat(2) { assertEquals(204, request("POST", "$path/shares", visitor).statusCode()) }
+        assertTrue(details(visitor)["myShared"].asBoolean())
+        assertEquals(1, details(visitor)["repostsCount"].asInt())
+        assertTrue(!details(owner)["myShared"].asBoolean())
+        repeat(2) { assertEquals(204, request("DELETE", "$path/shares", visitor).statusCode()) }
+        assertTrue(!details(visitor)["myShared"].asBoolean())
+        assertEquals(0, details(visitor)["repostsCount"].asInt())
+    }
+
+    /** Sprawdza średnie ocen, ich liczby, filtrowanie i wyniki dla wydarzeń bez ocen. */
+    @Test
+    fun `map rating aggregation preserves averages counts filters and unrated events`() {
+        val prefix = "Map-${UUID.randomUUID().toString().take(8)}"
+        val first = create("$prefix-A")
+        val second = create("$prefix-B")
+        val unrated = create("$prefix-C")
+        for ((id, token, rating) in listOf(Triple(first, owner, 5), Triple(first, visitor, 1), Triple(second, owner, 4))) {
+            assertEquals(204, request("POST", "/api/events/$id/reactions?reaction=$rating", token).statusCode())
+        }
+        val matches = request("GET", "/api/map/events/search?query=$prefix&ratingFrom=2&ratingTo=4&sort=rating", owner)
+        assertEquals(200, matches.statusCode(), matches.body().decodeToString())
+        val items = body(matches).toList()
+        assertEquals(listOf(second, first), items.map { it["eventId"].asLong() })
+        assertEquals(listOf(4.0, 3.0), items.map { it["ratingAvg"].asDouble() })
+        assertEquals(listOf(1, 2), items.map { it["ratingsCount"].asInt() })
+        val zero = request("GET", "/api/map/events/search?query=$prefix&ratingTo=0&sort=rating", owner)
+        assertEquals(200, zero.statusCode(), zero.body().decodeToString())
+        assertEquals(unrated, body(zero).single()["eventId"].asLong())
+    }
+
+    /** Tworzy nowy zapis wydarzenia. */
     private fun create(name: String = "Test event", date: String = "2030-03-22", category: Long = categoryId): Long {
         val response = request("POST", "/api/events", owner, eventFields(name, date, category))
         assertEquals(201, response.statusCode(), response.body().decodeToString())
         return body(response).asLong()
     }
 
+    /** Przygotowuje kolumny potrzebne do zbudowania testowego wiersza wydarzenia. */
     private fun eventFields(name: String, date: String = "2030-03-22", category: Long = categoryId) = mapOf(
         "name" to name,
         "description" to "Test description",
@@ -525,6 +593,7 @@ class EventIntegrationTest {
         "categoryIds" to listOf(category),
     )
 
+    /** Uwierzytelnia dane logowania i pobiera dane sesji. */
     private fun login(role: String = "USER"): String {
         val id = UUID.randomUUID().toString()
         val email = "$id@example.com"
@@ -539,9 +608,15 @@ class EventIntegrationTest {
         return body(response)["accessToken"].asText()
     }
 
+    /**
+     * Zapisuje komentarz do wybranego wydarzenia.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     private fun comment(eventId: Long, text: String): HttpResponse<ByteArray> =
         request("POST", "/api/events/$eventId/comments?comment=${URLEncoder.encode(text, Charsets.UTF_8)}", visitor)
 
+    /** Wykonuje wywołanie i opakowuje jego wynik do dalszej obsługi. */
     private fun request(method: String, path: String, token: String?, payload: Any? = null): HttpResponse<ByteArray> {
         val builder = HttpRequest.newBuilder(URI("http://127.0.0.1:$port$path"))
         if (token != null) builder.header("Authorization", "Bearer $token")
@@ -552,6 +627,7 @@ class EventIntegrationTest {
         return client.send(builder.method(method, data).build(), HttpResponse.BodyHandlers.ofByteArray())
     }
 
+    /** Przesyła plik do zapisu w kontekście wydarzenia. */
     private fun upload(method: String, path: String, token: String, bytes: ByteArray): HttpResponse<ByteArray> {
         val boundary = UUID.randomUUID().toString()
         val header = ("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"image.png\"\r\n" +
@@ -565,8 +641,10 @@ class EventIntegrationTest {
         return client.send(request, HttpResponse.BodyHandlers.ofByteArray())
     }
 
+    /** Odczytuje treść odpowiedzi HTTP i porównuje jej status z oczekiwanym. */
     private fun body(response: HttpResponse<ByteArray>): JsonNode = json.readTree(response.body())
 
+    /** Przygotowuje obraz PNG używany jako plik testowy. */
     private fun png(size: Int): ByteArray {
         val image = BufferedImage(size, size, BufferedImage.TYPE_INT_RGB)
         val random = Random(17)

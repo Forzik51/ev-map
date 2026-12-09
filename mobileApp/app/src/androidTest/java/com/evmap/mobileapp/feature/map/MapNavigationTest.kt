@@ -11,7 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.evmap.mobileapp.appComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -32,6 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.maplibre.android.maps.MapView
 import java.io.Closeable
+import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -39,10 +40,12 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 import kotlin.math.abs
 
+/** Sprawdza gesty mapy, klastry i przejście od podglądu wydarzenia do szczegółów. */
 @RunWith(AndroidJUnit4::class)
 class MapNavigationTest {
-    @get:Rule val compose = createEmptyComposeRule()
+    @get:Rule val compose = appComposeRule()
 
+    /** Sprawdza zmianę obszaru mapy po geście i otwarcie wydarzenia z klastra. */
     @Test fun pansTheMapAndOpensAnEventFromACluster() {
         val store = testTokenStore(InstrumentationRegistry.getInstrumentation().targetContext)
         val previous = store.session()
@@ -67,8 +70,24 @@ class MapNavigationTest {
                     }
                     val initial = checkNotNull(fixture.clusters.last().queryParameter("minLng")).toDouble()
                     val y = mapBounds.centerY()
-                    shell("input swipe ${mapBounds.left + mapBounds.width() / 4} $y ${mapBounds.right - mapBounds.width() / 4} $y 450")
-                    compose.waitUntil(15_000) { abs(fixture.clusters.last().queryParameter("minLng")!!.toDouble() - initial) > 0.001 }
+                    // A native MapView can still be settling its first frame when Compose becomes idle.
+                    // Retry the real gesture, retaining the viewport assertion instead of relying on one injected swipe.
+                    var moved = false
+                    for (attempt in 1..3) {
+                        shell("input swipe ${mapBounds.left + mapBounds.width() / 4} $y ${mapBounds.right - mapBounds.width() / 4} $y 800")
+                        moved = runCatching { compose.waitUntil(5_000) {
+                            abs(fixture.clusters.last().queryParameter("minLng")!!.toDouble() - initial) > 0.001
+                        } }.isSuccess
+                        if (moved) break
+                    }
+                    if (!moved) {
+                        val folder = (InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
+                            ?: InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir("test-artifacts")!!).apply { mkdirs() }
+                        InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()?.let { bitmap ->
+                            java.io.File(folder, "map-pan-failure.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                        }
+                    }
+                    assertTrue("Dragging the map must request a different viewport", moved)
                     compose.onNodeWithContentDescription("Recenter").performClick()
                     compose.waitUntil(15_000) { abs(fixture.clusters.last().queryParameter("minLng")!!.toDouble() - initial) < 0.001 }
                     tapMapUntil(mapBounds) { fixture.bounds.isNotEmpty() }
@@ -97,10 +116,12 @@ class MapNavigationTest {
         }
     }
 
+    /** Czeka na pojawienie się oczekiwanego tekstu w drzewie semantycznym UI. */
     private fun awaitText(text: String) {
         compose.waitUntil(15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /** Przeszukuje drzewo natywnych widoków w celu znalezienia widoku MapLibre. */
     private fun findMapView(view: View): MapView? {
         if (view is MapView) return view
         if (view is ViewGroup) for (index in 0 until view.childCount) {
@@ -109,6 +130,7 @@ class MapNavigationTest {
         return null
     }
 
+    /** Ponawia dotknięcie mapy do chwili, gdy test potwierdzi oczekiwany efekt. */
     private fun tapMapUntil(bounds: Rect, clicked: () -> Boolean) {
         repeat(6) {
             if (clicked()) return
@@ -118,6 +140,7 @@ class MapNavigationTest {
         assertTrue("Tapping the map did not load the next map data", clicked())
     }
 
+    /** Sprawdza zachowanie mapy po nadaniu testowej konfiguracji uprawnień i pozycji. */
     private fun verifyLocation(fixture: MapFixture, precise: Boolean) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
@@ -160,6 +183,7 @@ class MapNavigationTest {
         }
     }
 
+    /** Naciska przycisk systemowego dialogu uprawnień rozpoznany po identyfikatorze. */
     private fun clickPermissionButton(id: String) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         automation.serviceInfo = automation.serviceInfo.apply {
@@ -170,6 +194,7 @@ class MapNavigationTest {
         }
     }
 
+    /** Rekurencyjnie szuka elementu dialogu uprawnień po identyfikatorze zasobu. */
     private fun findPermissionButton(node: AccessibilityNodeInfo?, id: String): AccessibilityNodeInfo? {
         if (node == null) return null
         if (node.viewIdResourceName?.endsWith("/$id") == true) return node
@@ -179,11 +204,13 @@ class MapNavigationTest {
         return null
     }
 
+    /** Wykonuje żądane polecenie na urządzeniu używanym w teście instrumentacyjnym. */
     private fun shell(command: String) {
         val result = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
         ParcelFileDescriptor.AutoCloseInputStream(result).bufferedReader().use { it.readText() }
     }
 
+    /** Udostępnia lokalne odpowiedzi HTTP potrzebne scenariuszom danych przestrzennych wydarzeń. */
     private class MapFixture : Closeable {
         private val server = ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))
         val port = server.localPort
@@ -200,6 +227,7 @@ class MapNavigationTest {
             }
         }
 
+        /** Odczytuje żądanie z testowego gniazda i zapisuje przygotowaną odpowiedź HTTP. */
         private fun serve(connection: Socket) {
             connection.soTimeout = 5_000
             val input = connection.getInputStream().bufferedReader()
@@ -214,6 +242,7 @@ class MapNavigationTest {
             }
         }
 
+        /** Dobiera kod i treść odpowiedzi testowego serwera według trasy żądania. */
         private fun respond(url: HttpUrl): Pair<Int, String> = when (url.encodedPath) {
             "/api/events", "/api/events/feed", "/api/events/5/comments" -> 200 to page
             "/api/events/5/photos" -> 200 to "[]"
@@ -233,6 +262,7 @@ class MapNavigationTest {
             else -> 404 to "{}"
         }
 
+        /** Zamyka zasób testowy używany w bieżącym scenariuszu. */
         override fun close() = server.close()
     }
 }

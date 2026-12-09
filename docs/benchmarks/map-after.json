@@ -1,0 +1,125 @@
+{
+  "environment": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.13.7",
+    "processor": "AMD64 Family 23 Model 24 Stepping 1, AuthenticAMD",
+    "logicalCpus": 8,
+    "warmupRequests": 3,
+    "postgres": "PostgreSQL 17.6 on x86_64-windows, compiled by msvc-19.44.35213, 64-bit",
+    "concurrency": 5,
+    "requestsPerCase": 30,
+    "seed": 17,
+    "generatedAt": "2026-11-30T20:02:01Z",
+    "jarSha256": "79621b69d687ab1184736f5c59843c6fcd7240292f2d28e8799078ec7a67991e"
+  },
+  "results": [
+    {
+      "events": 1000,
+      "case": "nearby",
+      "p50Ms": 147.94,
+      "p95Ms": 485.5,
+      "errorRate": 0.0,
+      "requestsPerSecond": 26.19,
+      "errors": []
+    },
+    {
+      "events": 1000,
+      "case": "bounds",
+      "p50Ms": 36.73,
+      "p95Ms": 101.33,
+      "errorRate": 0.0,
+      "requestsPerSecond": 99.92,
+      "errors": []
+    },
+    {
+      "events": 1000,
+      "case": "clusters",
+      "p50Ms": 19.7,
+      "p95Ms": 34.5,
+      "errorRate": 0.0,
+      "requestsPerSecond": 223.18,
+      "errors": []
+    },
+    {
+      "events": 1000,
+      "case": "filtered",
+      "p50Ms": 40.18,
+      "p95Ms": 61.66,
+      "errorRate": 0.0,
+      "requestsPerSecond": 105.89,
+      "errors": []
+    },
+    {
+      "events": 10000,
+      "case": "nearby",
+      "p50Ms": 181.44,
+      "p95Ms": 7561.67,
+      "errorRate": 0.0,
+      "requestsPerSecond": 3.92,
+      "errors": []
+    },
+    {
+      "events": 10000,
+      "case": "bounds",
+      "p50Ms": 53.61,
+      "p95Ms": 73.55,
+      "errorRate": 0.0,
+      "requestsPerSecond": 86.0,
+      "errors": []
+    },
+    {
+      "events": 10000,
+      "case": "clusters",
+      "p50Ms": 49.03,
+      "p95Ms": 72.36,
+      "errorRate": 0.0,
+      "requestsPerSecond": 94.26,
+      "errors": []
+    },
+    {
+      "events": 10000,
+      "case": "filtered",
+      "p50Ms": 73.84,
+      "p95Ms": 102.81,
+      "errorRate": 0.0,
+      "requestsPerSecond": 61.97,
+      "errors": []
+    },
+    {
+      "events": 100000,
+      "case": "nearby",
+      "p50Ms": 1398.18,
+      "p95Ms": 1655.92,
+      "errorRate": 0.0,
+      "requestsPerSecond": 3.67,
+      "errors": []
+    },
+    {
+      "events": 100000,
+      "case": "bounds",
+      "p50Ms": 334.49,
+      "p95Ms": 450.14,
+      "errorRate": 0.0,
+      "requestsPerSecond": 13.63,
+      "errors": []
+    },
+    {
+      "events": 100000,
+      "case": "clusters",
+      "p50Ms": 342.98,
+      "p95Ms": 393.05,
+      "errorRate": 0.0,
+      "requestsPerSecond": 14.42,
+      "errors": []
+    },
+    {
+      "events": 100000,
+      "case": "filtered",
+      "p50Ms": 627.95,
+      "p95Ms": 909.62,
+      "errorRate": 0.0,
+      "requestsPerSecond": 7.04,
+      "errors": []
+    }
+  ]
+}

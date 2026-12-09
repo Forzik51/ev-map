@@ -4,7 +4,12 @@
 !.env.example
 *.pem
 *.key
+*.jks
+*.keystore
+mobileApp/signing/local/
 storage/
 deploy/lightsail/local/
 
 /tmp/
+__pycache__/
+*.py[cod]

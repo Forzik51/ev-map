@@ -2,6 +2,12 @@ package com.evmap.serverapp.features.user.domian
 
 import java.time.LocalDate
 
+/**
+ * Domenowy model konta i jego danych profilowych.
+ *
+ * @property email adres poczty elektronicznej konta.
+ * @property username nazwa użytkownika.
+ */
 data class User(
     val id: Long? = null,
     val name: String,

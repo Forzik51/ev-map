@@ -24,6 +24,7 @@ import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
+/** Grupuje scenariusze testowe dotyczące zgłaszania wydarzeń i moderacji. */
 @EnabledIfEnvironmentVariable(named = "EVMAP_TEST_DB_URL", matches = ".+")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -34,7 +35,9 @@ class ReportModerationIntegrationTest {
     @Autowired private lateinit var passwords: PasswordEncoder
     private val http = HttpClient.newHttpClient()
 
+    /** Przechowuje deklaracje powiązane z typem [ReportModerationIntegrationTest]. */
     companion object {
+        /** Rejestruje właściwości połączenia z odizolowaną bazą testową. */
         @JvmStatic @DynamicPropertySource
         fun database(registry: DynamicPropertyRegistry) {
             PasswordResetIntegrationTest.database(registry)
@@ -42,6 +45,7 @@ class ReportModerationIntegrationTest {
         }
     }
 
+    /** Sprawdza niezależność kategorii od statusu oraz walidację i idempotencję decyzji. */
     @Test
     fun `report category stays separate from the status and decisions are validated and idempotent`() {
         val reporter = account()
@@ -93,6 +97,7 @@ class ReportModerationIntegrationTest {
         assertTrue(body(request("GET", "/api/reports?status=RESOLVED", admin), 200).any { it["id"].asLong() == id })
     }
 
+    /** Sprawdza jedną zapisaną decyzję i konflikt przy równoczesnej pracy moderatorów. */
     @Test
     fun `concurrent moderators produce one decision and the other gets a conflict`() {
         val reporter = account()
@@ -110,6 +115,7 @@ class ReportModerationIntegrationTest {
         assertEquals(saved["report"]["status"], saved["decisions"].single()["outcome"])
     }
 
+    /** Sprawdza ochronę podjętych decyzji i obsługę odwołań po usunięciu wydarzenia albo konta. */
     @Test
     fun `manual deletion protects decisions and event or account deletion handles their references`() {
         val reporter = account()
@@ -147,22 +153,45 @@ class ReportModerationIntegrationTest {
         assertEquals(0, decisionCount(reportedEvent))
     }
 
+    /**
+     * Odczytuje liczbę decyzji zapisanych dla zgłoszenia.
+     *
+     * @param reportId identyfikator zgłoszenia.
+     */
     private fun decisionCount(reportId: Long) =
         db.fetchOne("SELECT count(*) FROM decision WHERE report_id = ?", reportId)!!.get(0, Int::class.javaObjectType)
 
+    /**
+     * Tworzy nowy zapis zgłoszenia.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     private fun create(reporter: Account, eventId: Long = 1): Long {
         val category = body(request("GET", "/api/reports/categories", reporter), 200).first()["id"].asLong()
         return body(request("POST", "/api/reports", reporter, reportPayload(category, eventId)), 201).asLong()
     }
 
+    /**
+     * Buduje dane przykładowego zgłoszenia do żądania testowego.
+     *
+     * @param categoryId identyfikator wybranej kategorii.
+     * @param eventId identyfikator wydarzenia.
+     */
     private fun reportPayload(categoryId: Long, eventId: Long) =
         mapOf("categoryId" to categoryId, "eventId" to eventId, "description" to "Report description")
 
+    /** Przyjmuje żądane rozstrzygnięcie i aktualizuje stan odpowiedniego zgłoszenia lub propozycji. */
     private fun decide(path: String, admin: Account, status: Any, reason: String) =
         request("POST", "$path/decision", admin, mapOf("status" to status, "reason" to reason))
 
+    /**
+     * Dane konta używanego do wywołań HTTP w teście integracyjnym.
+     *
+     * @property username nazwa użytkownika.
+     */
     private data class Account(val id: Long, val username: String, val token: String)
 
+    /** Tworzy testowe konto i zwraca dane potrzebne do wykonania żądań w scenariuszu. */
     private fun account(role: String = "USER"): Account {
         val key = UUID.randomUUID().toString().take(15)
         val email = "$key@example.com"
@@ -178,6 +207,7 @@ class ReportModerationIntegrationTest {
         return Account(login["userId"].asLong(), key, login["accessToken"].asText())
     }
 
+    /** Wykonuje wywołanie i opakowuje jego wynik do dalszej obsługi. */
     private fun request(method: String, path: String, user: Account? = null, payload: Any? = null): HttpResponse<String> {
         val request = HttpRequest.newBuilder(URI("http://127.0.0.1:$port$path"))
         user?.let { request.header("Authorization", "Bearer ${it.token}") }
@@ -188,6 +218,7 @@ class ReportModerationIntegrationTest {
         return http.send(request.method(method, publisher).build(), HttpResponse.BodyHandlers.ofString())
     }
 
+    /** Odczytuje treść odpowiedzi HTTP i porównuje jej status z oczekiwanym. */
     private fun body(response: HttpResponse<String>, status: Int): JsonNode {
         assertEquals(status, response.statusCode(), response.body())
         return json.readTree(response.body())

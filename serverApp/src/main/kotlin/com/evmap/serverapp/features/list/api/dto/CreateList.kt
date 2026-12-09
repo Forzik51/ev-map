@@ -2,6 +2,11 @@ package com.evmap.serverapp.features.list.api.dto
 
 import jakarta.validation.constraints.Positive
 
+/**
+ * Nazwa przekazywana przy tworzeniu listy.
+ *
+ * @property userId identyfikator konta użytkownika.
+ */
 data class CreateList(
     val name: String,
 

@@ -18,11 +18,23 @@ import feature.saved.ui.SavedListDialogs
 import feature.saved.ui.SavedListPicker
 import feature.saved.ui.SavedScreen
 
+/** Rejestruje trasy Androida dla prywatnych list zapisanych wydarzeń i wiąże je z ekranami. */
 object SavedFeature : FeatureEntry {
     override val route = "saved"
 
+    /**
+     * Buduje trasę dialogu wyboru listy dla wskazanego wydarzenia.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     fun pickerRoute(eventId: String) = "$route/pick/$eventId"
 
+    /**
+     * Dodaje miejsca docelowe modułu do przekazanego grafu nawigacji.
+     *
+     * @param onNavigateToRoute akcja otwarcia trasy przekazanej przez moduł.
+     * @param onNavigateUp akcja powrotu w grafie nawigacji.
+     */
     override fun registerGraph(
         navGraphBuilder: NavGraphBuilder,
         onNavigateToRoute: (String) -> Unit,

@@ -56,6 +56,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
+/**
+ * Pokazuje historię rozmowy, stany wysyłki i pole tworzenia wiadomości.
+ *
+ * @param chatId identyfikator rozmowy.
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ * @param onSend akcja wysłania przygotowanej wiadomości.
+ * @param onAttach akcja otwarcia wyboru załącznika.
+ * @param onVisibleIncoming akcja przekazująca widoczne wiadomości przychodzące do potwierdzenia odczytu.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConversationScreen(

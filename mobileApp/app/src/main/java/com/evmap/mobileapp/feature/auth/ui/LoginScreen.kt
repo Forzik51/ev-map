@@ -16,6 +16,11 @@ import androidx.compose.ui.unit.dp
 import com.evmap.mobileapp.R
 import core.ui.components.*
 
+/**
+ * Prezentuje formularz logowania z przejściem do rejestracji i odzyskiwania hasła.
+ *
+ * @param password hasło przekazywane w celu weryfikacji danych konta.
+ */
 @Composable
 fun LoginScreen(
     emailOrUsername: String = "", password: String = "", showPassword: Boolean = false,

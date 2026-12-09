@@ -2,6 +2,68 @@
 
 Android-застосунок і Spring Boot API для подій на карті.
 
+## Версія 1.2: приватність і перевірки
+
+Android має `versionCode=3`. Публічні `/api/users` і `/api/users/{id}` більше не містять email, телефону та дати народження; повний власний профіль доступний через `/api/users/me`. Загальний `/api/lists` доступний лише ADMIN, власні списки — `/api/lists/me`. Production за замовчуванням вимагає версію 3; якщо в середовищі вже задано `APP_MIN_CLIENT_VERSION`, змініть його на 3. Підготуйте й поширте новий APK перед оновленням сервера: клієнти версії 2 очікують стару структуру профілю. Локальний профіль не обмежує версію.
+
+`POST /api/chats/{id}/hide` приховує чат лише для поточного учасника. Повідомлення та вкладення зберігаються; нове повідомлення або повторне відкриття через `POST /api/chats/direct/{peerId}` повертає чат до списку. Фізичне видалення — лише для ADMIN через `DELETE /api/chats/{id}/permanently`. Для старих клієнтів `DELETE /api/chats/{id}` також лише приховує чат. Новий клієнт використовує окремий маршрут `/hide`, тому старий сервер поверне помилку замість небажаного глобального видалення. Міграція V20 додає стан видимості без видалення наявних записів.
+
+Репост — внутрішня дія з `POST/DELETE /api/events/{id}/shares`; деталі події повертають `myShared`. Повторне виконання не створює дубліката.
+
+V21 додає атомарні лічильники спроб авторизації у PostgreSQL. Початкові ліміти за 300 секунд: 60 входів на IP та 10 на акаунт; реєстрація — 10 на IP за годину. Обидва маршрути реєстрації враховуються разом. Налаштування: `AUTH_LOGIN_IP_LIMIT`, `AUTH_LOGIN_ACCOUNT_LIMIT`, `AUTH_LOGIN_WINDOW_SECONDS`, `AUTH_REGISTRATION_IP_LIMIT`, `AUTH_REGISTRATION_WINDOW_SECONDS`. Відповідь 429 містить `AUTH_RATE_LIMITED` і `Retry-After`. Адреса береться з `remoteAddr`; production-конфігурація довіряє forwarded-заголовкам лише від локального reverse proxy. Ліміти мають фіксовані часові вікна, тому короткий сплеск на межі вікон може досягти подвійної квоти.
+
+### Інтеграційні та Android E2E тести
+
+Для серверних тестів потрібна **окрема локальна** `evmap_password_reset_test` з PostGIS і pg_trgm, користувачем із CREATEDB для перевірок міграцій та змінними `EVMAP_TEST_DB_URL`, `EVMAP_TEST_DB_USER`, `EVMAP_TEST_DB_PASSWORD`. Використовуйте `SPRING_PROFILES_ACTIVE=local,test-legacy` і `SPRING_FLYWAY_LOCATIONS=classpath:db/migration` для legacy-фікстур. Команда з `serverApp`: `gradlew test -PrequireIntegrationTests=true`. `python scripts/verify_test_results.py serverApp/build/test-results/test` перевіряє, що тести виконані без пропусків.
+
+CI окремо запускає unit-тести/lint/release-компіляцію, UI-тести на емуляторі та E2E з реальним API. Для локального E2E спочатку зберіть `serverApp` через `gradlew bootJar`, запустіть PostgreSQL і Android-емулятор, додайте PostgreSQL CLI у PATH та задайте `JAVA_HOME` і, за потреби, `PGPASSWORD`. З кореня репозиторію в окремому терміналі:
+
+```powershell
+python scripts/test_api.py --database evmap_e2e_test --state tmp/e2e/state.json
+```
+
+Після повідомлення Ready:
+
+```powershell
+python scripts/run_e2e.py --state tmp/e2e/state.json
+```
+
+Сценарій проходить справжні екрани входу, створення, завантаження фото, репосту, карти, редагування й видалення. Відома локація підготовлена в локальній чернетці; результат системного вибору фото підставляє instrumentation-тест. HTTP API, БД та завантаження фото справжні. Локальний API за замовчуванням слухає 8080, Android використовує 10.0.2.2. Для UI-фікстур без API запускайте `gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=com.evmap.mobileapp.e2e.EventLifecycleE2eTest,com.evmap.mobileapp.e2e.UpgradeStateTest` у `mobileApp`. Gradle копіює знімки з `additionalTestOutputDir` у `mobileApp/app/build/outputs/connected_android_test_additional_output`; без цього аргументу використовується зовнішній `files/test-artifacts`. Logcat зберігається до зупинки емулятора. Навігаційні тести використовують dispatcher із чергою задач і очищення Lifecycle на головному потоці, зберігаючи звичайні перевірки екранів та HTTP-запитів.
+
+`test_api.py` дозволяє створювати лише локальні `evmap_e2e_test` або `evmap_benchmark`. Параметр `--reset` видаляє і відтворює тільки вибрану тестову БД. Ctrl+C зупиняє API; тестова БД залишається для діагностики. Для окремого порту PostgreSQL передайте `--pg-port`, для іншої локальної ролі — `--pg-user` (типово `reset_test`). Цій ролі потрібні права створювати тестову БД й установлювати розширення. Облікові дані створених фікстур не призначені для production.
+
+### Просторовий benchmark
+
+```powershell
+python scripts/test_api.py --database evmap_benchmark --port 18080 --state tmp/benchmark/state.json
+# В іншому терміналі:
+python scripts/benchmark_map.py --state tmp/benchmark/state.json --sizes 1000,10000,100000 --requests 30 --concurrency 5
+```
+
+Скрипт створює детерміновані точки, події, категорії й теги лише в `evmap_benchmark`, перевіряє непорожні успішні відповіді nearby/bounds/clusters/filters та зберігає p50, p95, частку помилок, throughput, параметри середовища й SHA-256 JAR. `tmp/benchmark/results.json` і `explain-*.json` дають дані для порівняння на однаковому обладнанні; це не універсальний SLA.
+
+Збережені локальні вимірювання: [до зміни SQL](docs/benchmarks/map-before.json), [після зміни SQL](docs/benchmarks/map-after.json), [приклад просторового плану на 100 000 подіях](docs/benchmarks/map-plan-100000.json). Кожен прогін містить 360 запитів без помилок, concurrency 5 і три послідовні запити прогріву на сценарій. Дані складаються з точок без оцінок і фотографій; вимірювання не охоплюють області та велике число оцінок. Фонові збірки й емулятор впливають на час. На 100 000 подіях p95 після зміни: nearby 1656 мс, bounds 450 мс, clusters 393 мс, фільтри 910 мс; на 10 000 nearby має викид p95 7562 мс. Стабільне прискорення всіх сценаріїв цими результатами не підтверджене; перед визначенням SLA потрібен окремий прогін на цільовому сервері й аналіз повного запиту nearby. Приклад EXPLAIN містить просторовий фільтр і LIMIT, а не весь SQL API з сортуванням та рейтингом.
+
+### Підписаний APK
+
+Для нового локального ключа один раз виконайте `scripts/init_release_signing.ps1` у PowerShell 7.1+ з JDK 21 у `JAVA_HOME`. Він створює приватний `mobileApp/signing/local/evmap-release.jks` і `.env.release` з обмеженням доступу поточним Windows-користувачем. Скрипт відмовляється перезаписувати наявні файли. Збережіть обидва файли у приватній резервній копії: наступні оновлення потребують того самого ключа.
+
+```powershell
+.\scripts\build_release.ps1 -ApiUrl https://YOUR_API_ORIGIN/
+```
+
+Результат — `mobileApp/app/build/outputs/apk/release/app-release.apk` і файл SHA-256. Gradle отримує ключ лише зі змінних `EVMAP_KEYSTORE_PATH`, `EVMAP_STORE_PASSWORD`, `EVMAP_KEY_ALIAS`, `EVMAP_KEY_PASSWORD`; `-PevmapRequireReleaseSigning=true` забороняє непідписану фінальну збірку. Оновлення зі збереженням сесії та чернеток перевіряйте між APK з однаковим release-ключем. Звичайна debug-збірка підписана іншим ключем і потребує окремого переходу.
+
+Після запуску локального E2E API перевірте збереження стану пакета:
+
+```powershell
+.\scripts\check_signed_update.ps1 -StatePath tmp/e2e/state.json -Serial emulator-5554 -ApiUrl https://YOUR_API_ORIGIN/
+```
+
+Сценарій допускає лише емулятор, перевстановлює в ньому тестові пакети й створює технічну debug-базу з поточного коду з `versionCode=2`, підписану release-ключем. Він зберігає справжню сесію локального API та чернетку, встановлює release 3 через `adb install -r` і перевіряє розшифрування сесії та вміст чернетки. Це перевірка збереження стану між підписаними пакетами; для міграції з конкретного історичного APK потрібно окремо використати саме той артефакт із відповідним ключем. Звіти двох фаз — `tmp/signed-update/prepare.txt` і `verify.txt`.
+
+Workflow `Signed Android release` створює артефакт без публікації. Потрібні repository secrets `EVMAP_KEYSTORE_BASE64` та три змінні пароля/alias із переліку вище; `EVMAP_KEYSTORE_PATH` задається на runner. Ключ видаляється з runner після завершення. Файли ключів і `.env.release` виключені з Git.
+
 ## Локальний запуск
 
 Потрібні JDK 21, Android SDK 35, PostgreSQL 17 з PostGIS і `pg_trgm`. Створіть локальні роль та БД `evmap`. Для локального профілю за замовчуванням пароль БД `evmap`. Інші параметри задаються через `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` та `SPRING_DATASOURCE_PASSWORD`. Роль міграцій має мати дозвіл створити схему `evmap` та розширення або адміністратор БД має завчасно встановити `postgis` і `pg_trgm` у `evmap` чи `public`.
@@ -43,10 +105,10 @@ Debug використовує `http://10.0.2.2:8080/` для Android Emulator. 
 
 Запускайте сервер із `SPRING_PROFILES_ACTIVE=prod`. Задайте `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `MAIL_HOST` і `APP_MAIL_FROM`. Змінні `MAIL_PORT`, `MAIL_SMTP_AUTH` та `MAIL_SMTP_STARTTLS` за замовчуванням визначають SMTP на порту 587 з авторизацією і STARTTLS. Налаштуйте облікові дані SMTP у `MAIL_USERNAME` і `MAIL_PASSWORD`. Для `APP_JWT_SECRET` та `APP_PASSWORD_RESET_SECRET` використайте окремі стабільні випадкові ключі зі сховища секретів. Ключ відновлення має бути 32 байти в Base64. Каталог `APP_MEDIA_ROOT` має бути доступний для запису і зберігатися між розгортаннями.
 
-Для Android release задайте HTTPS-адресу через `-PevmapReleaseApiUrl` або `EVMAP_RELEASE_API_URL`. Приклад команди для Android, де `api.example.com` потрібно замінити на ваш домен:
+Для підписаного Android release використовуйте сценарій із кореня репозиторію, де `api.example.com` потрібно замінити на ваш домен. Він завантажує локальну конфігурацію ключа, запускає release unit-тести й створює APK та SHA-256:
 
 ```powershell
-.\gradlew.bat :app:bundleRelease -PevmapReleaseApiUrl=https://api.example.com/
+.\scripts\build_release.ps1 -ApiUrl https://api.example.com/
 ```
 
 ### Оновлення бази
@@ -78,7 +140,7 @@ ALTER TABLE evmap.flyway_schema_history SET SCHEMA evmap_migration_archive;
 
 Категорії спільні для подій і фільтрів; теги створюються при збереженні події та повторно використовуються після нормалізації. Фільтрація за кількома тегами знаходить збіг хоча б одного з них; категорії й теги разом застосовуються через AND. Пропозиції категорій надсилаються через `/api/event-taxonomy/category-requests`; користувач із роллю ADMIN підтверджує або відхиляє їх у розділі модерації.
 
-Міграції V14–V19 зберігають наявні записи й додають нові поля. Телефон і дата народження необов’язкові; заповнені значення перевіряються на Android і сервері, майбутня дата народження відхиляється. Клієнтські моделі приймають nullable-поля. Новий APK має versionCode 2 і передає `X-Evmap-Client-Version: 2`. Після оновлення клієнтів установіть `APP_MIN_CLIENT_VERSION=2`: сервер відповідатиме старим API-клієнтам кодом 426 `UPDATE_REQUIRED`. Без цього параметра мінімальна версія не обмежується. Для ручних API-запитів також потрібен цей заголовок; `/health` доступний без нього.
+Міграції V14–V19 зберігають наявні записи й додають нові поля. Телефон і дата народження необов’язкові; заповнені значення перевіряються на Android і сервері, майбутня дата народження відхиляється. Клієнтські моделі приймають nullable-поля. Поточний APK має `versionCode=3` і передає `X-Evmap-Client-Version: 3`. Production вимагає версію 3 за замовчуванням; `APP_MIN_CLIENT_VERSION` перевизначає цей поріг. Старішим клієнтам сервер відповідає кодом 426 `UPDATE_REQUIRED`. Для ручних API-запитів також потрібен цей заголовок; `/health` доступний без нього.
 
 Перед випуском: резервна копія, перевірка міграцій на копії БД, збірка й установлення нового APK, оновлення сервера та перевірка основних сценаріїв. Попередній JAR для повернення має підтримувати нову схему й nullable-дані: просте повернення старої версії 1.0 після створення подій без дати не є сумісним відкатом.
 
@@ -102,7 +164,7 @@ ALTER TABLE evmap.flyway_schema_history SET SCHEMA evmap_migration_archive;
 cd mobileApp
 .\gradlew.bat :app:assembleDebug -PevmapDebugApiUrl=https://13.50.153.52/
 # Для release:
-.\gradlew.bat :app:bundleRelease -PevmapReleaseApiUrl=https://13.50.153.52/
+..\scripts\build_release.ps1 -ApiUrl https://13.50.153.52/
 ```
 
 ### Керування й оновлення

@@ -8,6 +8,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** Przekazuje żądanie wylogowania do repozytorium sesji. */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val authRepository: AuthRepository,
@@ -15,6 +16,7 @@ class SettingsViewModel @Inject constructor(
 ) : ViewModel() {
     val session = tokenStore.sessions
 
+    /** Kończy sesję użytkownika i inicjuje unieważnienie tokenu odświeżania. */
     fun logout() = viewModelScope.launch {
         authRepository.logout()
     }

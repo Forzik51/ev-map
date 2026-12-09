@@ -7,8 +7,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
+/** Tłumaczy wyjątki obszaru wysyłki powiadomień e-mail na odpowiedzi HTTP używane przez klienta. */
 @RestControllerAdvice(assignableTypes = [NotificationController::class])
 class NotificationApiExceptionHandler {
+    /** Przekształca brak zasobu wiadomości e-mail w odpowiedź HTTP 404. */
     @ExceptionHandler(UserNotFoundException::class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     fun handleNotFound(ex: UserNotFoundException): Map<String, String> =

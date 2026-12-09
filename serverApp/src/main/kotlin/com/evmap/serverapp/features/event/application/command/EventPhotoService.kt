@@ -10,12 +10,19 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.multipart.MultipartFile
 import java.util.UUID
 
+/** Koordynuje zapis, podmianę, porządkowanie i usuwanie plików zdjęć wydarzenia. */
 @Service
 class EventPhotoService(
     private val photos: EventPhotoRepository,
     private val storage: FileStorageService,
     private val currentUser: CurrentUserProvider,
 ) {
+    /**
+     * Tworzy nowy zapis wydarzenia.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param uploadId identyfikator przesłania przydatny do rozpoznania ponowienia.
+     */
     @Transactional
     fun create(eventId: Long, file: MultipartFile, uploadId: UUID?): ViewEventPhoto {
         currentUser.requireSelfOrAdmin(photos.lockEventOwner(eventId))
@@ -27,6 +34,12 @@ class EventPhotoService(
         return photos.create(eventId, path)
     }
 
+    /**
+     * Zastępuje zawartość wskazanego zasobu wydarzenia.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param photoId identyfikator zdjęcia.
+     */
     @Transactional
     fun replace(eventId: Long, photoId: Long, file: MultipartFile): ViewEventPhoto {
         currentUser.requireSelfOrAdmin(photos.lockEventOwner(eventId))
@@ -38,6 +51,12 @@ class EventPhotoService(
         return updated
     }
 
+    /**
+     * Usuwa wskazany zapis wydarzenia.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param photoId identyfikator zdjęcia.
+     */
     @Transactional
     fun delete(eventId: Long, photoId: Long) {
         currentUser.requireSelfOrAdmin(photos.lockEventOwner(eventId))
@@ -45,6 +64,11 @@ class EventPhotoService(
         storage.deleteAfterCommit(listOf(path))
     }
 
+    /**
+     * Zapisuje kolejność elementów w galerii wydarzenia.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     @Transactional
     fun order(eventId: Long, ids: List<Long>) {
         currentUser.requireSelfOrAdmin(photos.lockEventOwner(eventId))

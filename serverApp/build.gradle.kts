@@ -61,6 +61,13 @@ allOpen {
 }
 
 tasks.withType<Test> {
+    doFirst {
+        if (providers.gradleProperty("requireIntegrationTests").orNull == "true") {
+            require(!System.getenv("EVMAP_TEST_DB_URL").isNullOrBlank()) {
+                "EVMAP_TEST_DB_URL must point to the disposable integration database."
+            }
+        }
+    }
     useJUnitPlatform()
     systemProperty("spring.profiles.default", "local")
     inputs.property("passwordResetTestDatabase", providers.environmentVariable("EVMAP_TEST_DB_URL").orElse(""))

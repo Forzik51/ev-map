@@ -11,6 +11,7 @@ import org.jooq.DSLContext
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 
+/** Realizuje trwały zapis kont i relacji obserwowania w bazie PostgreSQL. */
 @Repository
 class UserRepositoryAdapter(
     private val dsl: DSLContext,
@@ -18,6 +19,7 @@ class UserRepositoryAdapter(
     private val events: EventRepositoryPort,
 ) : UserRepositoryPort {
 
+    /** Zapisuje dane profilu. */
     override fun save(user: User): Long =
         dsl.fetchOne(
             """
@@ -36,6 +38,11 @@ class UserRepositoryAdapter(
             user.path
         )?.get("id", Long::class.java) ?: error("Failed to create user")
 
+    /**
+     * Usuwa wskazany zapis profilu.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @Transactional
     override fun delete(userId: Long) {
         val profilePath = lockUserAndFindPath(userId)
@@ -75,11 +82,21 @@ class UserRepositoryAdapter(
         profilePath?.let { fileStorageService.deleteAfterCommit(listOf(it)) }
     }
 
+    /**
+     * Aktualizuje opis przypisany do obsługiwanego formularza lub zasobu.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     override fun updateDescription(userId: Long, description: String) {
         val updated = dsl.execute("UPDATE app_user SET page_description = ? WHERE id = ?", description, userId)
         if (updated == 0) throw UserNotFoundException(userId)
     }
 
+    /**
+     * Zapisuje edytowalne pola konta.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     override fun updateProfile(userId: Long, profile: UpdateProfile) {
         val updated = dsl.execute(
             """
@@ -97,15 +114,35 @@ class UserRepositoryAdapter(
         }
     }
 
+    /**
+     * Aktualizuje ścieżkę pliku powiązaną z rekordem multimediów.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     override fun updatePath(userId: Long, path: String?) {
         val updated = dsl.execute("UPDATE app_user SET path = ? WHERE id = ?", path, userId)
         if (updated == 0) throw UserNotFoundException(userId)
     }
 
+    /**
+     * Odczytuje zapisaną ścieżkę zdjęcia profilowego użytkownika.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     override fun findPathByUserId(userId: Long): String? = findPath(userId, forUpdate = false)
 
+    /**
+     * Blokuje profil użytkownika i odczytuje jego aktualną ścieżkę zdjęcia.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     override fun lockUserAndFindPath(userId: Long): String? = findPath(userId, forUpdate = true)
 
+    /**
+     * Wyszukuje ścieżkę zapisaną dla wskazanego zdjęcia.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     private fun findPath(userId: Long, forUpdate: Boolean): String? {
         val lock = if (forUpdate) " FOR UPDATE" else ""
         val record = dsl.fetchOne("SELECT path FROM app_user WHERE id = ?$lock", userId)
@@ -113,6 +150,12 @@ class UserRepositoryAdapter(
         return record.get("path", String::class.java)
     }
 
+    /**
+     * Tworzy relację obserwowania wskazanego konta.
+     *
+     * @param userId identyfikator konta użytkownika.
+     * @param targetUserId identyfikator konta, którego dotyczy operacja.
+     */
     override fun follow(userId: Long, targetUserId: Long) {
         ensureUserExists(userId)
         ensureUserExists(targetUserId)
@@ -128,12 +171,23 @@ class UserRepositoryAdapter(
         )
     }
 
+    /**
+     * Usuwa relację obserwowania wskazanego konta.
+     *
+     * @param userId identyfikator konta użytkownika.
+     * @param targetUserId identyfikator konta, którego dotyczy operacja.
+     */
     override fun unfollow(userId: Long, targetUserId: Long) {
         ensureUserExists(userId)
         ensureUserExists(targetUserId)
         dsl.execute("DELETE FROM follow WHERE follower_id = ? AND following_id = ?", userId, targetUserId)
     }
 
+    /**
+     * Sprawdza istnienie wskazanego konta.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     private fun ensureUserExists(userId: Long) {
         val exists = dsl.fetchOne("SELECT 1 FROM app_user WHERE id = ?", userId) != null
         if (!exists) throw UserNotFoundException(userId)

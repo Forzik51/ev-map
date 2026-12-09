@@ -2,7 +2,7 @@ package com.evmap.mobileapp.feature.explore
 
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.evmap.mobileapp.appComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -33,10 +33,12 @@ import java.net.URI
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
+/** Grupuje scenariusze testowe dotyczące wyszukiwania osób i wydarzeń. */
 @RunWith(AndroidJUnit4::class)
 class ExploreNavigationTest {
-    @get:Rule val compose = createEmptyComposeRule()
+    @get:Rule val compose = appComposeRule()
 
+    /** Sprawdza przejście ze strumienia do wyszukiwania oraz zastosowanie kategorii i sortowania. */
     @Test fun feedOpensExploreAndAppliesCategoryAndSort() {
         val store = testTokenStore(InstrumentationRegistry.getInstrumentation().targetContext)
         val previousSession = store.session()
@@ -60,7 +62,9 @@ class ExploreNavigationTest {
                     assertEquals(query, fixture.searches.last().queryParameter("query"))
 
                     compose.onNodeWithContentDescription("Filters").performClick()
+                    awaitText("Relevance")
                     compose.onNodeWithText("Relevance").performClick()
+                    awaitText("Rating")
                     compose.onNodeWithText("Rating").performClick()
                     awaitText("Music")
                     compose.onNodeWithText("Music").performClick()
@@ -99,16 +103,19 @@ class ExploreNavigationTest {
         }
     }
 
+    /** Czeka na pojawienie się oczekiwanego tekstu w drzewie semantycznym UI. */
     private fun awaitText(text: String) {
         compose.waitUntil(timeoutMillis = 15_000) {
             compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
+    /** Przywraca poprzednią wartość właściwości systemowej lub usuwa nową. */
     private fun restoreProperty(name: String, value: String?) {
         if (value == null) System.clearProperty(name) else System.setProperty(name, value)
     }
 
+    /** Udostępnia lokalne odpowiedzi HTTP potrzebne scenariuszom wyszukiwania osób i wydarzeń. */
     private class SearchFixture : Closeable {
         private val server = ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))
         val port = server.localPort
@@ -135,6 +142,7 @@ class ExploreNavigationTest {
             }
         }
 
+        /** Odczytuje treść odpowiedzi HTTP i porównuje jej status z oczekiwanym. */
         private fun body(url: HttpUrl): String = when (url.encodedPath) {
             "/api/events/feed" -> """{"content":[],"number":0,"size":20,"totalElements":0,"totalPages":0,"first":true,"last":true}"""
             "/api/events/categories" -> """[{"id":7,"name":"Music"}]"""
@@ -150,6 +158,7 @@ class ExploreNavigationTest {
             else -> "{}"
         }
 
+        /** Zamyka zasób testowy używany w bieżącym scenariuszu. */
         override fun close() = server.close()
     }
 }

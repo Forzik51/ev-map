@@ -12,14 +12,23 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
+/**
+ * Pozycja urządzenia przekazywana do mapy jako współrzędne geograficzne.
+ *
+ * @property lat szerokość geograficzna w stopniach.
+ * @property lng długość geograficzna w stopniach.
+ */
 data class DeviceLocation(val lat: Double, val lng: Double, val precise: Boolean)
 
+/** Pobiera pozycję urządzenia przez usługi lokalizacyjne Androida. */
 internal class DeviceLocationProvider(context: Context) {
     private val manager = context.getSystemService(LocationManager::class.java)
     private val executor = ContextCompat.getMainExecutor(context)
 
+    /** Sprawdza dostępność usług lokalizacyjnych urządzenia. */
     fun isEnabled(): Boolean = manager?.let(LocationManagerCompat::isLocationEnabled) == true
 
+    /** Pobiera bieżącą pozycję urządzenia, jeżeli usługi i uprawnienia na to pozwalają. */
     @SuppressLint("MissingPermission") // The map checks runtime permission before starting a fix.
     suspend fun current(precise: Boolean): DeviceLocation? {
         val manager = manager ?: return null

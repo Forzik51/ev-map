@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
+/** Sprawdza dostępność sondy gotowości oraz jej zachowanie przy braku połączenia z bazą. */
 @WebMvcTest(HealthController::class)
 @Import(SecurityConfig::class)
 @TestPropertySource(properties = ["app.security.jwt.secret=test-health-secret-at-least-32-bytes-long"])
@@ -24,6 +25,7 @@ class HealthControllerTest {
     @MockitoBean lateinit var jdbc: JdbcTemplate
     @MockitoBean lateinit var authVersionValidator: AuthVersionValidator
 
+    /** Sprawdza dostęp do sondy gotowości bez uwierzytelnienia. */
     @Test
     fun `readiness is available without authentication`() {
         `when`(jdbc.queryForObject("SELECT 1", Int::class.java)).thenReturn(1)
@@ -31,6 +33,7 @@ class HealthControllerTest {
             .andExpect(jsonPath("$.status").value("UP"))
     }
 
+    /** Sprawdza odpowiedź o niedostępności bazy bez ujawniania szczegółów diagnostycznych. */
     @Test
     fun `database failure returns unavailable without exposing diagnostics`() {
         `when`(jdbc.queryForObject("SELECT 1", Int::class.java))
@@ -40,6 +43,7 @@ class HealthControllerTest {
             .andExpect(jsonPath("$.message").doesNotExist())
     }
 
+    /** Sprawdza, że dostępność sondy nie znosi uwierzytelniania pozostałych tras. */
     @Test
     fun `application APIs still require authentication`() {
         mvc.perform(get("/api/users/me")).andExpect(status().isUnauthorized)

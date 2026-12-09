@@ -15,11 +15,18 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
 
+/** Realizuje trwały zapis rozmów i wiadomości w bazie PostgreSQL. */
 @Repository
 class ChatRepositoryAdapter(
     private val dsl: DSLContext
 ) : ChatRepositoryPort {
 
+    /**
+     * Tworzy rozmowę i przypisuje do niej twórcę oraz pozostałych wskazanych uczestników.
+     *
+     * @param creatorUserId identyfikator twórcy rozmowy.
+     * @param participantUserIds identyfikatory uczestników rozmowy.
+     */
     @Transactional
     override fun save(chat: Chat, creatorUserId: Long, participantUserIds: List<Long>): Long {
         val chatId = dsl.fetchOne(
@@ -48,6 +55,13 @@ class ChatRepositoryAdapter(
         return chatId
     }
 
+    /**
+     * Blokuje konta w stałej kolejności, otwiera wspólną rozmowę lub tworzy ją i przywraca widoczność
+     * inicjatorowi.
+     *
+     * @param userId identyfikator konta użytkownika.
+     * @param peerId identyfikator rozmówcy.
+     */
     @Transactional
     override fun openDirect(userId: Long, peerId: Long): Long {
         require(peerId > 0 && peerId != userId) { "Choose another user for the conversation" }
@@ -57,12 +71,22 @@ class ChatRepositoryAdapter(
         val accounts = dsl.fetch("SELECT id FROM app_user WHERE id IN (?, ?) ORDER BY id FOR UPDATE", low, high)
         if (accounts.size != 2) throw UserNotFoundException(peerId)
         dsl.fetchOne("SELECT chat_id FROM direct_chat WHERE user_low = ? AND user_high = ?", low, high)
-            ?.get(0, Long::class.javaObjectType)?.let { return it }
+            ?.get(0, Long::class.javaObjectType)?.let {
+                lockChat(it)
+                dsl.execute("UPDATE user_chat SET hidden_at = NULL WHERE chat_id = ? AND user_id = ?", it, userId)
+                return it
+            }
         val chatId = save(Chat(name = "Direct chat"), userId, listOf(peerId))
         dsl.execute("INSERT INTO direct_chat(chat_id, user_low, user_high) VALUES (?, ?, ?)", chatId, low, high)
         return chatId
     }
 
+    /**
+     * Dodaje użytkownika do rozmowy grupowej.
+     *
+     * @param chatId identyfikator rozmowy.
+     * @param userId identyfikator konta użytkownika.
+     */
     @Transactional
     override fun addUser(chatId: Long, userId: Long) {
         lockChat(chatId)
@@ -79,6 +103,12 @@ class ChatRepositoryAdapter(
         )
     }
 
+    /**
+     * Usuwa uczestnika i należące do niego wiadomości z rozmowy grupowej.
+     *
+     * @param chatId identyfikator rozmowy.
+     * @param userId identyfikator konta użytkownika.
+     */
     @Transactional
     override fun removeUser(chatId: Long, userId: Long) {
         lockChat(chatId)
@@ -87,11 +117,21 @@ class ChatRepositoryAdapter(
         dsl.execute("DELETE FROM user_chat WHERE chat_id = ? AND user_id = ?", chatId, userId)
     }
 
+    /**
+     * Zapisuje zaktualizowaną nazwę wskazanego zasobu.
+     *
+     * @param chatId identyfikator rozmowy.
+     */
     override fun changeName(chatId: Long, name: String) {
         val updated = dsl.execute("UPDATE chat SET name = ? WHERE id = ?", name, chatId)
         if (updated == 0) throw ChatNotFoundException(chatId)
     }
 
+    /**
+     * Usuwa wiadomości, członkostwa i wiersz wskazanej rozmowy.
+     *
+     * @param chatId identyfikator rozmowy.
+     */
     @Transactional
     override fun delete(chatId: Long) {
         lockChat(chatId)
@@ -100,6 +140,29 @@ class ChatRepositoryAdapter(
         dsl.execute("DELETE FROM chat WHERE id = ?", chatId)
     }
 
+    /**
+     * Pod blokadą rozmowy sprawdza członkostwo i zapisuje czas ukrycia dla wskazanego uczestnika.
+     *
+     * @throws ChatAccessDeniedException gdy użytkownik nie należy do rozmowy.
+     * @throws ChatNotFoundException gdy rozmowa nie istnieje.
+     * @param chatId identyfikator rozmowy.
+     * @param userId identyfikator konta użytkownika.
+     */
+    @Transactional
+    override fun hide(chatId: Long, userId: Long) {
+        lockChat(chatId)
+        ensureMember(chatId, userId)
+        dsl.execute("UPDATE user_chat SET hidden_at = COALESCE(hidden_at, clock_timestamp()) WHERE chat_id = ? AND user_id = ?", chatId, userId)
+    }
+
+    /**
+     * Zapisuje wiadomość pod blokadą rozmowy. Rozpoznaje ponowienie po identyfikatorze klienta i przywraca
+     * widoczność uczestnikom tylko po zapisie nowej wiadomości.
+     *
+     * @param chatId identyfikator rozmowy.
+     * @param userId identyfikator konta użytkownika.
+     * @param clientMessageId identyfikator operacji klienta pozwalający rozpoznać ponowienie wysyłki.
+     */
     @Transactional
     override fun sendMessage(
         chatId: Long,
@@ -146,6 +209,8 @@ class ChatRepositoryAdapter(
             clientMessageId,
         ) ?: error("Failed to send message")
         val messageId = inserted.get("id", Long::class.java)!!
+        // Serialized with hide/openDirect by the chat row lock. A new message restores visibility.
+        dsl.execute("UPDATE user_chat SET hidden_at = NULL WHERE chat_id = ?", chatId)
         if (attachment != null) dsl.execute(
             """
             INSERT INTO chat_attachment(message_id, kind, file_name, content_type, size_bytes, duration_ms, content)
@@ -168,6 +233,13 @@ class ChatRepositoryAdapter(
         )
     }
 
+    /**
+     * Przesuwa kursor odczytu rozmowy do wskazanej wiadomości bez cofania jego pozycji.
+     *
+     * @param chatId identyfikator rozmowy.
+     * @param userId identyfikator konta użytkownika.
+     * @param lastReadMessageId identyfikator ostatniej odczytanej wiadomości.
+     */
     @Transactional
     override fun markRead(chatId: Long, userId: Long, lastReadMessageId: Long): OffsetDateTime? {
         lockChat(chatId)
@@ -201,6 +273,12 @@ class ChatRepositoryAdapter(
         return sentAt.takeIf { changed > 0 }
     }
 
+    /**
+     * Sprawdza, czy wskazane konto jest właścicielem zasobu.
+     *
+     * @param chatId identyfikator rozmowy.
+     * @param userId identyfikator konta użytkownika.
+     */
     override fun isOwner(chatId: Long, userId: Long): Boolean =
         dsl.fetchOne(
             "SELECT 1 FROM chat WHERE id = ? AND created_by_user_id = ?",
@@ -208,17 +286,33 @@ class ChatRepositoryAdapter(
             userId,
         ) != null
 
+    /**
+     * Blokuje wiersz rozmowy w transakcji, serializując operacje zapisu.
+     *
+     * @param chatId identyfikator rozmowy.
+     */
     private fun lockChat(chatId: Long) {
         val exists = dsl.fetchOne("SELECT 1 FROM chat WHERE id = ? FOR UPDATE", chatId) != null
         if (!exists) throw ChatNotFoundException(chatId)
     }
 
+    /**
+     * Odrzuca zmiany członkostwa w rozmowie bezpośredniej o stałym składzie.
+     *
+     * @param chatId identyfikator rozmowy.
+     */
     private fun requireGroup(chatId: Long) {
         require(dsl.fetchOne("SELECT 1 FROM direct_chat WHERE chat_id = ?", chatId) == null) {
             "A direct conversation has a fixed pair of participants"
         }
     }
 
+    /**
+     * Sprawdza członkostwo użytkownika w rozmowie.
+     *
+     * @param chatId identyfikator rozmowy.
+     * @param userId identyfikator konta użytkownika.
+     */
     private fun ensureMember(chatId: Long, userId: Long) {
         val exists = dsl.fetchOne(
             "SELECT 1 FROM user_chat WHERE chat_id = ? AND user_id = ?",

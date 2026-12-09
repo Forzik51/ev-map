@@ -4,6 +4,7 @@ import org.json.JSONObject
 import retrofit2.HttpException
 import java.io.IOException
 
+/** Dobiera komunikat interfejsu do błędu operacji na wydarzeniu. */
 internal fun Throwable.eventError(): String = when(this) {
     is HttpException -> when(code()) {
         400 -> runCatching { response()?.errorBody()?.string()?.let { JSONObject(it).let { payload -> payload.optJSONObject("fieldErrors")?.let { fields -> fields.keys().asSequence().map { key->fields.optString(key) }.filter(String::isNotBlank).joinToString(". ") }?.takeIf(String::isNotBlank) ?: payload.optString("message") } } }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Check the entered details"

@@ -1,6 +1,10 @@
 package com.evmap.mobileapp.feature.profile
 
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
@@ -16,14 +20,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.isEnabled
+import com.evmap.mobileapp.appComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.app.ActivityOptionsCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -52,10 +60,13 @@ import java.net.URI
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
+/** Sprawdza zapis profilu, zdjęcia, obserwowanie i wylogowanie przez nawigację aplikacji. */
 @RunWith(AndroidJUnit4::class)
 class ProfileEditNavigationTest {
-    @get:Rule val compose = createEmptyComposeRule()
+    @get:Rule val compose = appComposeRule()
+    private var scenarioActivity: MainActivity? = null
 
+    /** Sprawdza powrót do logowania mimo błędu serwera przy wylogowaniu. */
     @Test fun logoutLeavesTheProtectedGraphEvenWhenTheServerRejectsIt() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val store = testTokenStore(context)
@@ -68,6 +79,7 @@ class ProfileEditNavigationTest {
                 store.save(AuthResponse("logout-access", "logout-refresh", expiresInSeconds = 3600, userId = 1, username = "original"))
                 ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                     compose.onNodeWithTag("nav_profile").performClick()
+                    awaitDescription("Settings")
                     compose.onNodeWithContentDescription("Settings").performClick()
                     compose.onNodeWithText("Sign out").performClick()
                     awaitText("Welcome back")
@@ -85,6 +97,7 @@ class ProfileEditNavigationTest {
         }
     }
 
+    /** Sprawdza edycję, ponowienie samego zdjęcia oraz zachowanie stanu obserwowania po błędzie. */
     @Test fun editsProfileRetriesOnlyTheAvatarAndKeepsFollowStateAfterAnError() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val resolver = context.contentResolver
@@ -112,12 +125,16 @@ class ProfileEditNavigationTest {
                 val picker = pickerReturning(photo)
                 ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                     scenario.onActivity { activity ->
+                        scenarioActivity = activity
                         activity.setContent {
-                            CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
-                                core.designsystem.AppTheme { NavGraph(rememberNavController()) }
+                            Box(Modifier.testTag("profile_test_host")) {
+                                CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
+                                    core.designsystem.AppTheme { NavGraph(rememberNavController()) }
+                                }
                             }
                         }
                     }
+                    compose.waitUntil(15_000) { compose.onAllNodesWithTag("profile_test_host").fetchSemanticsNodes().isNotEmpty() }
                     compose.onNodeWithTag("nav_profile").performClick()
                     openEditor()
                     compose.onNodeWithText("Change photo").performClick()
@@ -152,12 +169,15 @@ class ProfileEditNavigationTest {
                     compose.onNodeWithText("Edit profile").performClick()
                     awaitText("Choose photo")
                     compose.onNodeWithContentDescription("Back").performClick()
+                    awaitText("Settings")
                     compose.onNodeWithContentDescription("Back").performClick()
                     awaitText("followers")
                     compose.onNodeWithText("followers").performClick()
                     awaitText("visitor")
+                    awaitEnabled("Follow")
                     compose.onNodeWithText("Follow").performClick()
                     awaitText("Access denied")
+                    awaitEnabled("Follow")
                     compose.onNodeWithText("Follow").assertExists().performClick()
                     awaitText("Following")
                 }
@@ -173,29 +193,61 @@ class ProfileEditNavigationTest {
         }
     }
 
+    /** Otwiera edytor profilu z ustawień i czeka na załadowanie formularza. */
     private fun openEditor() {
+        awaitDescription("Settings")
         compose.onNodeWithContentDescription("Settings").performClick()
+        awaitText("Edit profile")
         compose.onNodeWithText("Edit profile").performClick()
         awaitText("Edit profile")
         awaitText("First name *")
     }
 
-    private fun field(label: String) = compose.onNode(hasSetTextAction() and hasText(label, substring = true))
+    /** Wyszukuje pole testowanego formularza według etykiety, zanim skrypt podejmie akcję. */
+    private fun field(label: String): androidx.compose.ui.test.SemanticsNodeInteraction {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            scenarioActivity?.let { activity ->
+                activity.currentFocus?.clearFocus()
+                WindowCompat.getInsetsController(activity.window, activity.window.decorView).hide(WindowInsetsCompat.Type.ime())
+            }
+        }
+        val matcher = hasSetTextAction() and hasText(label, substring = true)
+        compose.waitUntil(15_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        return compose.onNode(matcher)
+    }
 
-    private fun applyChanges() = compose.onNodeWithText("Save changes").performClick()
+    /** Czeka, aż element o podanym opisie dostępności pojawi się na ekranie. */
+    private fun awaitDescription(text: String) = compose.waitUntil(15_000) {
+        compose.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty()
+    }
 
+    /** Czeka na aktywny przycisk zapisu i zatwierdza zmiany w formularzu testowym. */
+    private fun applyChanges() {
+        awaitEnabled("Save changes")
+        compose.onNodeWithText("Save changes").performClick()
+    }
+
+    /** Czeka na aktywny element UI o wskazanej etykiecie. */
+    private fun awaitEnabled(text: String) = compose.waitUntil(15_000) {
+        compose.onAllNodes(hasText(text) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    /** Czeka na pojawienie się oczekiwanego tekstu w drzewie semantycznym UI. */
     private fun awaitText(text: String) {
         compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /** Podstawia rejestr wyników wyboru zdjęcia, który zwraca URI testowego obrazu. */
     private fun pickerReturning(uri: Uri) = object : ActivityResultRegistryOwner {
         override val activityResultRegistry = object : ActivityResultRegistry() {
+            /** Obsługuje uruchomienie kontraktu wyniku aktywności w środowisku testowym. */
             override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
                 dispatchResult(requestCode, Activity.RESULT_OK, Intent().setData(uri))
             }
         }
     }
 
+    /** Udostępnia lokalne odpowiedzi HTTP potrzebne scenariuszom profilu i relacji obserwowania. */
     private class ProfileFixture(private val png: ByteArray) : Closeable {
         private val server = ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))
         val port = server.localPort
@@ -229,6 +281,7 @@ class ProfileEditNavigationTest {
             }
         }
 
+        /** Dobiera kod i treść odpowiedzi testowego serwera według trasy żądania. */
         private fun respond(method: String, path: String, body: ByteArray): Reply = when {
             path.startsWith("/media/") -> Reply(200, png, "image/png")
             path in setOf("/api/events/feed", "/api/events", "/api/users/1/events") -> Reply(200, emptyPage)
@@ -263,8 +316,10 @@ class ProfileEditNavigationTest {
             else -> Reply(404, "{}")
         }
 
+        /** Zamyka zasób testowy używany w bieżącym scenariuszu. */
         override fun close() = server.close()
 
+        /** Odczytuje wiersz z binarnego strumienia protokołu testowego. */
         private fun DataInputStream.readLineBytes(): String = buildString {
             while (true) {
                 val byte = readUnsignedByte()
@@ -273,7 +328,9 @@ class ProfileEditNavigationTest {
             }
         }
 
+        /** Przygotowana odpowiedź HTTP zastępczego backendu profilu. */
         private data class Reply(val status: Int, val body: ByteArray, val type: String) {
+            /** Przygotowana odpowiedź HTTP zastępczego backendu profilu. */
             constructor(status: Int, body: String) : this(status, body.encodeToByteArray(), "application/json")
         }
     }

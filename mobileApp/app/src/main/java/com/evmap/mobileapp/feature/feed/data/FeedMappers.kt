@@ -6,6 +6,7 @@ import core.ui.model.EventUi
 import core.ui.model.FeedItemUi
 import java.time.Instant
 
+/** Przekształca dane wydarzenia w element strumienia. */
 fun EventDto.toFeedItemUi() = FeedItemUi(
     id = id.toString(),
     event = toEventUi(),
@@ -14,6 +15,7 @@ fun EventDto.toFeedItemUi() = FeedItemUi(
 )
 
 
+/** Przygotowuje dane wydarzenia zwrócone przez API do prezentacji na ekranie. */
 fun EventDto.toEventUi(): EventUi = EventUi(
     id = id.toString(),
     title = name,
@@ -28,10 +30,12 @@ fun EventDto.toEventUi(): EventUi = EventUi(
     organiserId = userId.toString(),
 )
 
+/** Zamienia poprawny czas na milisekundy epoki, stosując czas bieżący jako wartość zastępczą. */
 fun String?.toEpochMillisOrNow(): Long =
     this?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() }
         ?: System.currentTimeMillis()
 
+/** Zamienia względną ścieżkę multimediów na adres używany przez klienta. */
 fun String?.toAbsoluteMediaUrl(): String? {
     if (isNullOrBlank()) return null
     if (startsWith("http://") || startsWith("https://")) return this

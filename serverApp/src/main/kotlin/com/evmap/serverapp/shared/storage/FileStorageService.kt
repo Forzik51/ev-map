@@ -13,6 +13,7 @@ import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
 import java.util.UUID
 
+/** Zarządza plikami multimediów i koordynuje ich sprzątanie z wynikiem transakcji. */
 @Service
 class FileStorageService(
     @Value("\${app.media.root:./storage/media}")
@@ -32,6 +33,11 @@ class FileStorageService(
         Files.createDirectories(rootPath)
     }
 
+    /**
+     * Zapisuje plik zdjęcia w magazynie multimediów profili.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     fun saveUserProfilePhoto(userId: Long, file: MultipartFile): String {
         validateImage(file)
         val ext = validateImageContent(file)
@@ -40,6 +46,12 @@ class FileStorageService(
         return toPublicPath(relativePath)
     }
 
+    /**
+     * Zapisuje plik zdjęcia w magazynie multimediów wydarzeń.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param uploadId identyfikator przesłania przydatny do rozpoznania ponowienia.
+     */
     fun saveEventPhoto(eventId: Long, file: MultipartFile, uploadId: UUID? = null): String {
         validateImage(file)
         val ext = validateImageContent(file)
@@ -50,6 +62,7 @@ class FileStorageService(
         return toPublicPath(relativePath)
     }
 
+    /** Usuwa wskazany plik po zweryfikowaniu jego ścieżki w magazynie. */
     fun deleteByStoredPath(storedPath: String?) {
         if (storedPath.isNullOrBlank() || "://" in storedPath) return
 
@@ -63,23 +76,28 @@ class FileStorageService(
         }.onFailure { log.warn("Could not remove stored media at {}", relativePath, it) }
     }
 
+    /** Zleca usunięcie pliku pod warunkiem pomyślnego zatwierdzenia transakcji. */
     fun deleteAfterCommit(storedPaths: List<String>) {
         if (storedPaths.isEmpty()) return
         TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+            /** Wykonuje zaplanowaną operację na plikach dopiero po zatwierdzeniu transakcji. */
             override fun afterCommit() {
                 storedPaths.forEach(::deleteByStoredPath)
             }
         })
     }
 
+    /** Zleca usunięcie nowego pliku w razie wycofania transakcji. */
     fun deleteAfterRollback(storedPath: String) {
         TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+            /** Sprząta pliki zgodnie z wynikiem zakończonej transakcji. */
             override fun afterCompletion(status: Int) {
                 if (status == TransactionSynchronization.STATUS_ROLLED_BACK) deleteByStoredPath(storedPath)
             }
         })
     }
 
+    /** Weryfikuje rzeczywistą zawartość pliku obrazu przed zapisem. */
     private fun validateImageContent(file: MultipartFile): String {
         val header = file.inputStream.use { it.readNBytes(12) }
         val contentType = when {
@@ -97,6 +115,7 @@ class FileStorageService(
         }
     }
 
+    /** Sprawdza, czy przekazana zawartość nadaje się do zapisania jako obraz. */
     private fun validateImage(file: MultipartFile) {
         if (file.isEmpty) {
             throw IllegalArgumentException("File is empty")
@@ -112,6 +131,7 @@ class FileStorageService(
         }
     }
 
+    /** Zapisuje dane pod bezpieczną ścieżką magazynu i udostępnia ścieżkę zasobu. */
     private fun write(file: MultipartFile, relativePath: String) {
         val target = rootPath.resolve(relativePath).normalize()
         if (!target.startsWith(rootPath)) {
@@ -129,13 +149,16 @@ class FileStorageService(
         }
     }
 
+    /** Przekształca ścieżkę magazynu w ścieżkę zasobu udostępnianą klientowi. */
     private fun toPublicPath(relativePath: String): String = "/media/$relativePath".replace('\\', '/')
 
+    /** Sprowadza zapisaną ścieżkę pliku do postaci akceptowanej przez magazyn. */
     private fun normalizeStoredPath(storedPath: String): String {
         val normalized = storedPath.trim().replace('\\', '/').removePrefix("/")
         return if (normalized.startsWith("media/")) normalized.removePrefix("media/") else normalized
     }
 
+    /** Usuwa puste katalogi nadrzędne wewnątrz katalogu multimediów. */
     private fun cleanupEmptyParents(start: Path?) {
         var current = start
         while (current != null && current != rootPath && current.startsWith(rootPath)) {
@@ -146,6 +169,7 @@ class FileStorageService(
         }
     }
 
+    /** Sprawdza, czy wskazany katalog nie zawiera żadnych wpisów. */
     private fun isDirectoryEmpty(path: Path): Boolean =
         Files.list(path).use { stream -> !stream.findAny().isPresent }
 }

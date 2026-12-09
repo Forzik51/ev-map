@@ -38,6 +38,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
+/** Sprawdza kod, e-mail, zmianę hasła, ograniczenia i odwołanie sesji w pełnym przepływie odzyskiwania. */
 // Opt in only with a disposable database. No test connects to the application's evmap database.
 @EnabledIfEnvironmentVariable(named = "EVMAP_TEST_DB_URL", matches = ".+")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
@@ -64,9 +65,14 @@ class PasswordResetIntegrationTest {
     private var userId = 0L
     private val oldPassword = "original password"
 
+    /** Przechowuje deklaracje powiązane z typem [PasswordResetIntegrationTest]. */
     companion object {
+        /** Rejestruje właściwości połączenia z odizolowaną bazą testową. */
         @JvmStatic @DynamicPropertySource
         fun database(properties: DynamicPropertyRegistry) {
+            properties.add("app.security.auth-limits.login-ip-limit") { 100000 }
+            properties.add("app.security.auth-limits.login-account-limit") { 100000 }
+            properties.add("app.security.auth-limits.registration-ip-limit") { 100000 }
             val url = requireNotNull(System.getenv("EVMAP_TEST_DB_URL"))
             require(Regex("^jdbc:postgresql://(127\\.0\\.0\\.1|localhost):[0-9]+/evmap_password_reset_test(\\?.*)?$").matches(url)) {
                 "Recovery integration tests require the isolated local evmap_password_reset_test database"
@@ -78,6 +84,7 @@ class PasswordResetIntegrationTest {
         }
     }
 
+    /** Przygotowuje zależności i stan przed każdym testem uwierzytelniania i odzyskiwania hasła. */
     @BeforeEach fun setup() {
         clock.now = Instant.now()
         dsl.execute("TRUNCATE password_reset_mail_outbox, password_reset_request")
@@ -87,6 +94,7 @@ class PasswordResetIntegrationTest {
         userId = createUser(email)
     }
 
+    /** Sprawdza zmianę hasła oraz natychmiastową utratę ważności poprzednich tokenów. */
     @Test fun `reset replaces password and immediately invalidates access and refresh tokens`() {
         val login = login(oldPassword)
         assertEquals(200, login.statusCode())
@@ -108,6 +116,7 @@ class PasswordResetIntegrationTest {
         assertFalse(letters.last().body.contains("replacement password"))
     }
 
+    /** Sprawdza taki sam komunikat przy nieznanym e-mailu i brak rzeczywistej wiadomości do nieznanego odbiorcy. */
     @Test fun `unknown email gets identical accepted response without a message`() {
         // PostgreSQL rounds nanoseconds to microseconds; zero cooldown must stay disabled.
         clock.now = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).plusNanos(999_999_999)
@@ -125,6 +134,7 @@ class PasswordResetIntegrationTest {
         assertEquals(email, letters.single().to)
     }
 
+    /** Sprawdza, że nietrafione próby trwale wyczerpują ważność kodu, a logowanie pozostaje dostępne. */
     @Test fun `failed guesses persist and exhaust code without locking login`() {
         val id = requestCode()
         val code = deliveredCode()
@@ -135,12 +145,14 @@ class PasswordResetIntegrationTest {
         assertEquals(200, login(oldPassword).statusCode())
     }
 
+    /** Sprawdza odrzucenie kodu po przekroczeniu jego terminu ważności. */
     @Test fun `expired code is rejected`() {
         val id = requestCode(); val code = deliveredCode()
         clock.advance(601)
         assertEquals(400, verifyResponse(id, code).statusCode())
     }
 
+    /** Sprawdza jednorazową wymianę kodu i wygaśnięcie otrzymanego uprawnienia. */
     @Test fun `code can only be exchanged once and grant expires`() {
         val id = requestCode(); val code = deliveredCode()
         val token = verify(id, code)
@@ -152,6 +164,7 @@ class PasswordResetIntegrationTest {
         assertEquals(200, login(oldPassword).statusCode())
     }
 
+    /** Sprawdza przerwę między wysyłkami i unieważnienie poprzedniego żądania po ponowieniu. */
     @Test fun `resend enforces cooldown and invalidates previous request`() {
         val first = requestCode(); val oldCode = deliveredCode()
         val limited = post("/api/auth/password/forgot", mapOf("email" to email))
@@ -163,6 +176,7 @@ class PasswordResetIntegrationTest {
         assertEquals(200, verifyResponse(second, newCode).statusCode())
     }
 
+    /** Sprawdza godzinne limity adresu e-mail i IP również dla nieznanych kont. */
     @Test fun `email and IP hourly limits apply to unknown accounts too`() {
         repeat(5) {
             assertEquals(202, post("/api/auth/password/forgot", mapOf("email" to "unknown@example.com")).statusCode())
@@ -175,17 +189,20 @@ class PasswordResetIntegrationTest {
         assertEquals(429, post("/api/auth/password/forgot", mapOf("email" to "over-ip-limit@example.com")).statusCode())
     }
 
+    /** Sprawdza, że równoległe próby weryfikacji wydają tylko jeden token odzyskiwania. */
     @Test fun `concurrent verification yields only one grant`() {
         val id = requestCode(); val code = deliveredCode()
         assertEquals(listOf(200, 400), concurrently { verifyResponse(id, code).statusCode() }.sorted())
     }
 
+    /** Sprawdza, że równoległe próby zmiany hasła mogą zużyć uprawnienie tylko raz. */
     @Test fun `concurrent reset consumes the grant exactly once`() {
         val id = requestCode(); val token = verify(id, deliveredCode())
         assertEquals(listOf(204, 400), concurrently { reset(token).statusCode() }.sorted())
         assertEquals(1L, dsl.fetchOne("SELECT auth_version FROM app_user WHERE id = ?", userId)!!.get(0, Long::class.java))
     }
 
+    /** Sprawdza ponowienie wysyłki SMTP z kolejki oraz ochronę kodu w zapisie bazy. */
     @Test fun `SMTP failure remains queued and retries without exposing code in database`() {
         val id = requestCode()
         failMail = true; worker.deliverPending()
@@ -199,6 +216,10 @@ class PasswordResetIntegrationTest {
         assertEquals(200, verifyResponse(id, code).statusCode())
     }
 
+    /**
+     * Sprawdza zachowanie danych logowania po odrzuceniu nieprawidłowego formularza lub hasła przekraczającego
+     * limit UTF-8.
+     */
     @Test fun `invalid payload and oversized UTF8 passwords leave credentials unchanged`() {
         assertEquals(400, post("/api/auth/password/forgot", mapOf("email" to "not-an-email")).statusCode())
         val id = requestCode(); val token = verify(id, deliveredCode())
@@ -208,6 +229,7 @@ class PasswordResetIntegrationTest {
         assertEquals(204, reset(token).statusCode())
     }
 
+    /** Sprawdza wyczerpanie prób wysyłki i anulowanie kolejki po wygaśnięciu kodu. */
     @Test fun `delivery stops after max attempts and expired queued codes are cancelled`() {
         requestCode(); failMail = true
         repeat(3) { worker.deliverPending(); clock.advance(120) }
@@ -218,6 +240,7 @@ class PasswordResetIntegrationTest {
         assertTrue(letters.isEmpty())
     }
 
+    /** Sprawdza unieważnienie wcześniej wydanego tokenu odzyskiwania po ponownym żądaniu kodu. */
     @Test fun `resend invalidates an already verified grant`() {
         val id = requestCode(); val token = verify(id, deliveredCode())
         clock.advance(61); requestCode()
@@ -225,6 +248,7 @@ class PasswordResetIntegrationTest {
         assertEquals(200, login(oldPassword).statusCode())
     }
 
+    /** Sprawdza zamknięcie aktywnego WebSocket po zmianie hasła. */
     @Test fun `password reset closes an established authenticated WebSocket`() {
         val access = body(login(oldPassword))["accessToken"].asText()
         val listener = SocketListener()
@@ -237,6 +261,7 @@ class PasswordResetIntegrationTest {
         } finally { socket.abort() }
     }
 
+    /** Sprawdza odmowę subskrypcji STOMP dla rozmowy, do której użytkownik nie należy. */
     @Test fun `WebSocket refuses a subscription to another users chat`() {
         val other = createUser("${UUID.randomUUID()}@example.com")
         val chat = dsl.fetchOne("INSERT INTO chat(name, created_by_user_id) VALUES ('private', ?) RETURNING id", other)!!.get(0, Long::class.java)!!
@@ -250,6 +275,7 @@ class PasswordResetIntegrationTest {
         } finally { socket.abort() }
     }
 
+    /** Zakłada konto potrzebne do scenariusza testowego. */
     private fun createUser(address: String): Long {
         val key = UUID.randomUUID().toString().take(15)
         return dsl.fetchOne(
@@ -259,33 +285,55 @@ class PasswordResetIntegrationTest {
         )!!.get(0, Long::class.java)!!
     }
 
+    /** Rozpoczyna odzyskiwanie hasła przez żądanie przesłania kodu. */
     private fun requestCode(): String {
         val response = post("/api/auth/password/forgot", mapOf("email" to email))
         assertEquals(202, response.statusCode())
         return body(response)["requestId"].asText()
     }
+    /** Odczytuje kod weryfikacyjny z wiadomości przechwyconej przez test. */
     private fun deliveredCode(): String {
         worker.deliverPending()
         return Regex("[0-9]{8}").find(letters.last().body)!!.value
     }
+    /**
+     * Sprawdza kod odpowiedzi i odczytuje dane weryfikacji z odpowiedzi testowej.
+     *
+     * @param code kod weryfikacyjny przekazany przez użytkownika.
+     */
     private fun verifyResponse(id: String, code: String) = post("/api/auth/password/verify", mapOf("requestId" to id, "code" to code))
+    /**
+     * Weryfikuje poprawność kodu i powiązanie z żądaniem odzyskiwania.
+     *
+     * @param code kod weryfikacyjny przekazany przez użytkownika.
+     */
     private fun verify(id: String, code: String): String {
         val response = verifyResponse(id, code); assertEquals(200, response.statusCode())
         return body(response)["resetToken"].asText()
     }
+    /** Kończy odzyskiwanie hasła po sprawdzeniu uprawnienia do jego zmiany. */
     private fun reset(token: String, password: String = "replacement password") =
         post("/api/auth/password/reset", mapOf("resetToken" to token, "newPassword" to password))
+    /**
+     * Uwierzytelnia dane logowania i pobiera dane sesji.
+     *
+     * @param password hasło przekazywane w celu weryfikacji danych konta.
+     */
     private fun login(password: String) = post("/api/auth/login", mapOf("usernameOrEmail" to email, "password" to password))
+    /** Wykonuje żądanie POST do testowego API z przygotowanymi danymi. */
     private fun post(path: String, data: Any): HttpResponse<String> = client.send(
         HttpRequest.newBuilder(URI("http://127.0.0.1:$port$path")).header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(data))).build(), HttpResponse.BodyHandlers.ofString(),
     )
+    /** Odczytuje dane wskazanego zasobu sesji. */
     private fun get(path: String, token: String): HttpResponse<String> = client.send(
         HttpRequest.newBuilder(URI("http://127.0.0.1:$port$path")).header("Authorization", "Bearer $token").GET().build(),
         HttpResponse.BodyHandlers.ofString(),
     )
+    /** Odczytuje treść odpowiedzi HTTP i porównuje jej status z oczekiwanym. */
     private fun body(response: HttpResponse<String>): JsonNode = json.readTree(response.body())
 
+    /** Uruchamia operacje testowe współbieżnie i zbiera ich wyniki. */
     private fun concurrently(block: () -> Int): List<Int> {
         val executor = Executors.newFixedThreadPool(2)
         val start = CountDownLatch(1)
@@ -295,42 +343,58 @@ class PasswordResetIntegrationTest {
         } finally { executor.shutdownNow() }
     }
 
+    /** Nawiązuje połączenie bieżącej rozmowy i udostępnia strumień zdarzeń. */
     private fun connect(token: String, listener: SocketListener): WebSocket = client.newWebSocketBuilder()
         .buildAsync(URI("ws://127.0.0.1:$port/ws"), listener).get(5, TimeUnit.SECONDS).also {
             it.sendText("CONNECT\naccept-version:1.2\nhost:localhost\nAuthorization:Bearer $token\n\n\u0000", true).join()
         }
 
+    /** Zbiera zdarzenia testowego połączenia WebSocket używane w asercjach zamknięcia. */
     private class SocketListener : WebSocket.Listener {
         val messages = LinkedBlockingQueue<String>()
         val closed = CompletableFuture<Int>()
         private val frame = StringBuilder()
+        /** Obsługuje nawiązanie połączenia testowego lub kanału wiadomości. */
         override fun onOpen(webSocket: WebSocket) { webSocket.request(1) }
+        /** Obsługuje otrzymaną tekstową ramkę połączenia. */
         override fun onText(webSocket: WebSocket, data: CharSequence, last: Boolean): CompletableFuture<*>? {
             frame.append(data)
             if (last) { messages.add(frame.toString()); frame.setLength(0) }
             webSocket.request(1)
             return null
         }
+        /** Obsługuje zakończenie testowanego połączenia. */
         override fun onClose(webSocket: WebSocket, statusCode: Int, reason: String): CompletableFuture<*>? {
             closed.complete(statusCode); return null
         }
+        /** Zapisuje lub przekazuje błąd połączenia. */
         override fun onError(webSocket: WebSocket, error: Throwable) { closed.completeExceptionally(error) }
     }
 
+    /** Umożliwia kontrolowanie upływu czasu w scenariuszach wygasania i limitów. */
     class TestClock : Clock() {
         @Volatile var now: Instant = Instant.now()
+        /** Zwraca aktualną chwilę ustawioną przez scenariusz testowy. */
         override fun instant(): Instant = now
+        /** Zwraca strefę czasową kontrolowanego zegara testowego. */
         override fun getZone(): ZoneId = ZoneOffset.UTC
+        /** Zwraca odpowiednik zegara testowego dla wskazanej strefy. */
         override fun withZone(zone: ZoneId): Clock = this
+        /** Przesuwa zegar testowy o wskazany czas. */
         fun advance(seconds: Long) { now = now.plusSeconds(seconds) }
     }
+    /** Podstawia sterowalny zegar i transport poczty na potrzeby testu Spring. */
     @TestConfiguration class TimeConfig {
+        /** Udostępnia sterowalny zegar do testowania upływu czasu. */
         @Bean @Primary fun testClock() = TestClock()
+        /** Udostępnia testowego nadawcę poczty przechowujący wiadomości do sprawdzenia. */
         @Bean @Primary fun recordingEmailSender() = RecordingEmailSender()
     }
+    /** Przechwytuje wysyłane e-maile do asercji zamiast wysyłki na zewnątrz. */
     class RecordingEmailSender : EmailSenderPort {
         val letters = CopyOnWriteArrayList<EmailMessage>()
         @Volatile var fail = false
+        /** Przekazuje wiadomość do wysłania w kontekście sesji. */
         override fun send(message: EmailMessage) {
             if (fail) throw MailSendException("Simulated delivery failure")
             letters.add(message)

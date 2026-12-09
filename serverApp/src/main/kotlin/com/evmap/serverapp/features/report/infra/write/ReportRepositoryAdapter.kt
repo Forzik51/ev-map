@@ -10,11 +10,13 @@ import org.jooq.DSLContext
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 
+/** Realizuje trwały zapis zgłoszeń i decyzji w bazie PostgreSQL. */
 @Repository
 class ReportRepositoryAdapter(
     private val dsl: DSLContext
 ) : ReportRepositoryPort {
 
+    /** Zapisuje dane zgłoszenia. */
     override fun save(report: Report): Long =
         dsl.fetchOne(
             """
@@ -30,6 +32,11 @@ class ReportRepositoryAdapter(
             report.categoryId,
         )?.get("id", Long::class.javaObjectType) ?: throw InvalidReportException("Choose an available report category.")
 
+    /**
+     * Usuwa wskazany zapis zgłoszenia.
+     *
+     * @param reportId identyfikator zgłoszenia.
+     */
     @Transactional
     override fun delete(reportId: Long) {
         val status = lockReport(reportId)
@@ -39,6 +46,12 @@ class ReportRepositoryAdapter(
         dsl.execute("DELETE FROM report WHERE id = ?", reportId)
     }
 
+    /**
+     * Przyjmuje żądane rozstrzygnięcie i aktualizuje stan odpowiedniego zgłoszenia lub propozycji.
+     *
+     * @param reportId identyfikator zgłoszenia.
+     * @param moderatorId identyfikator moderatora zapisującego decyzję.
+     */
     @Transactional
     override fun decide(reportId: Long, moderatorId: Long, status: ReportStatus, reason: String) {
         // Lock the moderator first, as account deletion locks the account before its reports.
@@ -68,6 +81,11 @@ class ReportRepositoryAdapter(
         dsl.execute("UPDATE report SET status = ? WHERE id = ?", status.name, reportId)
     }
 
+    /**
+     * Blokuje zgłoszenie przed aktualizacją stanu decyzji.
+     *
+     * @param reportId identyfikator zgłoszenia.
+     */
     private fun lockReport(reportId: Long): ReportStatus =
         dsl.fetchOne("SELECT status FROM report WHERE id = ? FOR UPDATE", reportId)
             ?.get("status", String::class.java)

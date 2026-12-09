@@ -4,6 +4,13 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
 
+/**
+ * Dane zgłoszenia wydarzenia wskazujące kategorię i opis.
+ *
+ * @property eventId identyfikator wydarzenia.
+ * @property categoryId identyfikator wybranej kategorii.
+ * @property userId identyfikator konta użytkownika.
+ */
 data class CreateReport(
     @field:NotBlank
     @field:Size(max = 100)

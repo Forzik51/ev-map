@@ -6,10 +6,17 @@ import com.evmap.serverapp.features.event.domain.EventRepositoryPort
 import org.springframework.stereotype.Service
 import com.evmap.serverapp.features.event.application.toEvent
 
+/** Operacja aktualizacji danych wydarzenia. */
 @Service
 class UpdateEvent(
     private val repo: EventRepositoryPort,
 ) {
+    /**
+     * Zapisuje zmiany wskazanego wydarzenia.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param userId identyfikator konta użytkownika.
+     */
     fun handle(eventId: Long, dto: CreateEvent, userId: Long) {
         repo.update(
             eventId,

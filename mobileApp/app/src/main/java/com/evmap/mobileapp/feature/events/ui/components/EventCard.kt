@@ -23,6 +23,12 @@ import core.ui.components.*
 import core.ui.model.EventUi
 import java.util.Locale
 
+/**
+ * Rysuje okładkę wydarzenia i opcjonalną akcję zapisania.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ * @param onSave akcja zapisu wybranej pozycji lub bieżącego formularza.
+ */
 @Composable
 fun EventCover(event: EventUi, modifier: Modifier = Modifier, onSave: (() -> Unit)? = null) {
     var failed by remember(event.imageUrl) { mutableStateOf(false) }
@@ -62,6 +68,13 @@ fun EventCover(event: EventUi, modifier: Modifier = Modifier, onSave: (() -> Uni
     }
 }
 
+/**
+ * Wyświetla pełną kartę wydarzenia z akcjami otwarcia, zapisania i menu.
+ *
+ * @param onClick akcja wykonywana po naciśnięciu elementu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ * @param onSave akcja zapisu wybranej pozycji lub bieżącego formularza.
+ */
 @Composable
 fun EventCard(
     event: EventUi, onClick: (String) -> Unit, modifier: Modifier = Modifier,
@@ -113,6 +126,7 @@ fun EventCard(
     }
 }
 
+/** Wyświetla wiersz metadanych wydarzenia z ikoną i tekstem. */
 @Composable
 private fun EventMeta(icon: AppSymbol, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -122,6 +136,12 @@ private fun EventMeta(icon: AppSymbol, value: String) {
     }
 }
 
+/**
+ * Wyświetla skróconą kartę wydarzenia z możliwością przejścia do szczegółów.
+ *
+ * @param onClick akcja wykonywana po naciśnięciu elementu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun CompactEventCard(event: EventUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,

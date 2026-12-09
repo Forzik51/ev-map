@@ -15,6 +15,12 @@ import core.ui.components.AppSymbol
 import core.ui.model.SavedGroupUi
 import feature.saved.ui.eventCountLabel
 
+/**
+ * Wyświetla nazwę listy i liczbę zapisanych w niej wydarzeń.
+ *
+ * @param onClick akcja wykonywana po naciśnięciu elementu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun SavedGroupCard(group: SavedGroupUi, onClick: (String) -> Unit, modifier: Modifier = Modifier) {
     Card(onClick = { onClick(group.id) }, modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,

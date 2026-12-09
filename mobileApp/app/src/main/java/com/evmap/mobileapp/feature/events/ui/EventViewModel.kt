@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import javax.inject.Inject
 
+/** Stan szczegółów wydarzenia, zdjęć, komentarzy i akcji dostępnych dla użytkownika. */
 data class EventUiState(
     val loading: Boolean = true,
     val event: EventDto? = null,
@@ -39,6 +40,7 @@ data class EventUiState(
     val actionError: String? = null,
 )
 
+/** Pobiera szczegóły wydarzenia i koordynuje komentarze, ocenę, udostępnienie oraz usunięcie. */
 @HiltViewModel
 class EventViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -53,6 +55,7 @@ class EventViewModel @Inject constructor(
     private var photosJob: Job? = null
     private var summaryRequest = 0L
 
+    /** Pobiera szczegóły wskazanego wydarzenia i uruchamia niezależne pobranie zdjęć oraz komentarzy. */
     fun load() {
         loadJob?.cancel()
         val request = ++summaryRequest
@@ -72,6 +75,7 @@ class EventViewModel @Inject constructor(
         }
     }
 
+    /** Pobiera uporządkowaną galerię wskazanego wydarzenia. */
     fun loadPhotos() {
         photosJob?.cancel()
         photosJob = viewModelScope.launch {
@@ -84,6 +88,7 @@ class EventViewModel @Inject constructor(
         }
     }
 
+    /** Wczytuje pierwszą albo kolejną stronę komentarzy i aktualizuje stan paginacji. */
     fun loadComments(reset: Boolean = false) {
         if (!reset && _state.value.loadingComments) return
         val page = if (reset) 0 else _state.value.nextCommentPage ?: return
@@ -106,10 +111,12 @@ class EventViewModel @Inject constructor(
         }
     }
 
+    /** Aktualizuje roboczą treść komentarza. */
     fun updateComment(text: String) {
         _state.update { if (it.sendingComment) it else it.copy(commentText = text, commentError = null) }
     }
 
+    /** Waliduje i wysyła komentarz. Po powodzeniu czyści pole tekstowe i odświeża dane wydarzenia. */
     fun sendComment() {
         val current = _state.value
         if (current.sendingComment || current.event == null || current.deleting) return
@@ -135,6 +142,7 @@ class EventViewModel @Inject constructor(
         }
     }
 
+    /** Zapisuje ocenę wydarzenia i odświeża jego podsumowanie po powodzeniu. */
     fun rate(rating: Int) {
         if (_state.value.savingRating || _state.value.deleting || _state.value.event == null) return
         _state.update { it.copy(savingRating = true, actionError = null) }
@@ -148,11 +156,20 @@ class EventViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Przełącza stan udostępnienia zalogowanego użytkownika, po potwierdzeniu aktualizuje licznik i odświeża
+     * szczegóły.
+     */
     fun share() {
         if (_state.value.sharing || _state.value.deleting || _state.value.event == null) return
+        val shared = !_state.value.event!!.myShared
         _state.update { it.copy(sharing = true, actionError = null) }
         viewModelScope.launch {
-            events.share(eventId).onSuccess {
+            events.setRepost(eventId, shared).onSuccess {
+                _state.update { state -> state.copy(event = state.event?.let { event ->
+                    event.copy(myShared = shared, repostsCount = (event.repostsCount +
+                        if (event.myShared == shared) 0 else if (shared) 1 else -1).coerceAtLeast(0))
+                }) }
                 refreshSummary()
             }.onFailure { error ->
                 _state.update { it.copy(actionError = error.eventError()) }
@@ -161,6 +178,7 @@ class EventViewModel @Inject constructor(
         }
     }
 
+    /** Poleca usunięcie wydarzenia dostępnego do zarządzania i publikuje wynik do ekranu. */
     fun delete() {
         val current = _state.value
         if (!current.canManage || current.deleting || current.event == null) return
@@ -174,6 +192,7 @@ class EventViewModel @Inject constructor(
         }
     }
 
+    /** Odświeża szczegóły wydarzenia po zmianie oceny, udostępnienia lub komentarzy. */
     private suspend fun refreshSummary() {
         val request = ++summaryRequest
         val result = events.getEvent(eventId)
@@ -183,6 +202,7 @@ class EventViewModel @Inject constructor(
         }
     }
 
+    /** Ustawia dane widocznego wydarzenia i oblicza dostępność akcji właściciela. */
     private fun displayEvent(event: EventDto) {
         val user = tokens.session()
         _state.update {

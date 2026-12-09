@@ -8,11 +8,19 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
+/** Przypadek użycia warstwy aplikacji. Waliduje i zapisuje wiadomość rozmowy. */
 @Service
 class SendMessage(
     private val repo: ChatRepositoryPort,
     private val publisher: ApplicationEventPublisher,
 ) {
+    /**
+     * Waliduje i zapisuje wiadomość rozmowy.
+     *
+     * @param chatId identyfikator rozmowy.
+     * @param userId identyfikator konta użytkownika.
+     * @param clientMessageId identyfikator operacji klienta pozwalający rozpoznać ponowienie wysyłki.
+     */
     @Transactional
     fun handle(chatId: Long, userId: Long, message: String, clientMessageId: UUID? = null, attachment: ChatAttachment? = null): ViewMessage =
         repo.sendMessage(chatId, userId, message, clientMessageId, attachment).let {

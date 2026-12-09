@@ -14,6 +14,12 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import core.designsystem.Spacing
 
+/**
+ * Przedstawia skrócony profil na liście użytkowników.
+ *
+ * @param onClick akcja wykonywana po naciśnięciu elementu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun UserListItem(
     avatarUrl: String?,

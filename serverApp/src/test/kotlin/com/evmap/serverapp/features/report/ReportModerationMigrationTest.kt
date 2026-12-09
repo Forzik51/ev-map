@@ -11,8 +11,10 @@ import java.sql.DriverManager
 import java.sql.Statement
 import java.util.UUID
 
+/** Grupuje scenariusze testowe dotyczące zgłaszania wydarzeń i moderacji. */
 @EnabledIfEnvironmentVariable(named = "EVMAP_TEST_DB_URL", matches = ".+")
 class ReportModerationMigrationTest {
+    /** Sprawdza odtworzenie rozpoznanych statusów i kategorii, jeżeli zachowały się dane V11. */
     @Test
     fun `V12 recovers known statuses and original categories where V11 legacy data permits it`() {
         val baseUrl = requireNotNull(System.getenv("EVMAP_TEST_DB_URL")).substringBefore('?')
@@ -73,6 +75,7 @@ class ReportModerationMigrationTest {
         }
     }
 
+    /** Sprawdza zwrócone pola zgłoszenia względem wartości oczekiwanych w scenariuszu. */
     private fun Statement.assertReport(description: String, status: String, category: String, selectable: Boolean) {
         connection.prepareStatement(
             """

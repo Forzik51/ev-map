@@ -13,6 +13,7 @@ import com.evmap.mobileapp.feature.events.ui.EventFormScreen
 import com.evmap.mobileapp.feature.events.ui.EventListScreen
 import feature.saved.SavedFeature
 
+/** Rejestruje trasy Androida dla wydarzeń, formularza i galerii i wiąże je z ekranami. */
 object EventsFeature {
     private const val Route = "events"
     const val List = "events/list"
@@ -21,6 +22,7 @@ object EventsFeature {
     private const val Edit = "events/{eventId}/edit"
     private const val RefreshDetails = "refresh_event_details"
 
+    /** Dodaje miejsca docelowe modułu do przekazanego grafu nawigacji. */
     fun registerGraph(navGraphBuilder: NavGraphBuilder, navController: NavHostController) {
         val eventIdArgument = listOf(navArgument("eventId") { type = NavType.LongType })
         navGraphBuilder.navigation(startDestination = List, route = Route) {

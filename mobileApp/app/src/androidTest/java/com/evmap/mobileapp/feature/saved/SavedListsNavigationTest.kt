@@ -5,7 +5,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.evmap.mobileapp.appComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.evmap.mobileapp.BuildConfig
@@ -36,10 +37,12 @@ import java.net.ServerSocket
 import java.net.URI
 import kotlin.concurrent.thread
 
+/** Sprawdza pełną obsługę zapisanych list przez ekran, dialogi i kontrolowane odpowiedzi HTTP. */
 @RunWith(AndroidJUnit4::class)
 class SavedListsNavigationTest {
-    @get:Rule val compose = createEmptyComposeRule()
+    @get:Rule val compose = appComposeRule()
 
+    /** Sprawdza tworzenie i zmianę nazwy listy, zapis i usuwanie pozycji oraz usunięcie listy. */
     @Test fun createsSavesRenamesRemovesAndDeletesThroughTheApp() {
         val store = testTokenStore(InstrumentationRegistry.getInstrumentation().targetContext)
         val previousSession = store.session()
@@ -57,7 +60,7 @@ class SavedListsNavigationTest {
                     awaitText("No saved lists yet")
                     compose.onNodeWithContentDescription("Create list").performClick()
                     enterName("Weekend")
-                    compose.onNode(hasText("Create") and hasAnyAncestor(isDialog())).performClick()
+                    saveName("Create")
                     awaitText("Weekend")
 
                     backToFeed()
@@ -71,23 +74,28 @@ class SavedListsNavigationTest {
                     compose.onNodeWithText("Weekend").performClick()
                     awaitText("Festival")
                     compose.onNodeWithContentDescription("Manage list").performClick()
+                    awaitText("Rename list")
                     compose.onNodeWithText("Rename list").performClick()
                     enterName("Weekend & friends")
-                    compose.onNodeWithText("Rename").performClick()
+                    saveName("Rename")
                     awaitText("Weekend & friends")
 
                     compose.onNodeWithContentDescription("More options").performClick()
+                    awaitText("Remove from list")
                     compose.onNodeWithText("Remove from list").performClick()
                     awaitText("The server could not complete the request. Try again.")
                     compose.onNodeWithText("Festival").assertExists()
                     compose.onNodeWithText("1 event").assertExists()
                     compose.onNodeWithContentDescription("Grid view").performClick()
+                    awaitDescription("Options for Festival")
                     compose.onNodeWithContentDescription("Options for Festival").performClick()
+                    awaitText("Remove from list")
                     compose.onNodeWithText("Remove from list").performClick()
                     awaitText("No events in this list")
                     compose.onNodeWithText("0 events").assertExists()
 
                     compose.onNodeWithContentDescription("Manage list").performClick()
+                    awaitText("Delete list")
                     compose.onNodeWithText("Delete list").performClick()
                     awaitText("Delete this list?")
                     compose.onNodeWithText("Delete").performClick()
@@ -98,7 +106,7 @@ class SavedListsNavigationTest {
                     awaitText("Create a list to save this event.")
                     compose.onNodeWithText("Create list").performClick()
                     enterName("From picker")
-                    compose.onNode(hasText("Create") and hasAnyAncestor(isDialog())).performClick()
+                    saveName("Create")
                     awaitText("From picker")
                     compose.onNodeWithText("From picker").performClick()
                     awaitText("Added to From picker")
@@ -114,6 +122,7 @@ class SavedListsNavigationTest {
         }
     }
 
+    /** Przechodzi przez profil i ustawienia do prywatnych list. */
     private fun openSavedLists() {
         compose.onNodeWithTag("nav_profile").performClick()
         compose.waitUntil(timeoutMillis = 15_000) {
@@ -123,23 +132,62 @@ class SavedListsNavigationTest {
         compose.onNodeWithText("Saved events").performClick()
     }
 
+    /** Wraca z ustawień listy do strumienia przez nawigację testowanej aplikacji. */
     private fun backToFeed() {
-        repeat(2) { compose.onNodeWithContentDescription("Back").performClick() }
+        compose.onNodeWithContentDescription("Back").performClick()
+        awaitText("Settings")
+        compose.onNodeWithContentDescription("Back").performClick()
+        awaitDescription("Settings")
         compose.onNodeWithTag("nav_feed").performClick()
+        awaitText("All events")
     }
 
+    /** Czeka, aż element o podanym opisie dostępności pojawi się na ekranie. */
+    private fun awaitDescription(text: String) = compose.waitUntil(15_000) {
+        compose.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    /** Otwiera wybór listy służącej do zapisania wydarzenia. */
     private fun openPicker() {
         awaitText("Festival")
         compose.onNodeWithContentDescription("Save event").performClick()
         awaitText("Save to list")
     }
 
-    private fun enterName(name: String) = compose.onNode(hasSetTextAction() and hasText("List name *")).performTextReplacement(name)
+    private val nameField = hasSetTextAction() and hasText("List name *")
 
-    private fun awaitText(text: String) {
-        compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    /** Wpisuje nazwę listy w widocznym polu dialogu testowego. */
+    private fun enterName(name: String) {
+        compose.waitUntil(15_000) { compose.onAllNodes(nameField).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(nameField).performTextReplacement(name)
     }
 
+    /** Zatwierdza nazwę i czeka na zamknięcie formularza, zanim test podejmie kolejną akcję. */
+    private fun saveName(action: String) {
+        compose.onNode(hasText(action) and hasAnyAncestor(isDialog())).performClick()
+        // A disabled input loses SetText while saving; wait for its label to leave the form.
+        compose.waitUntil(15_000) { compose.onAllNodes(hasText("List name *")).fetchSemanticsNodes().isEmpty() }
+        closeSoftKeyboard()
+    }
+
+    /** Czeka na pojawienie się oczekiwanego tekstu w drzewie semantycznym UI. */
+    private fun awaitText(text: String) {
+        try {
+            compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        } catch (error: Throwable) {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val folder = (InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let { java.io.File(it) }
+                ?: instrumentation.targetContext.getExternalFilesDir("test-artifacts")!!).apply { mkdirs() }
+            instrumentation.uiAutomation.takeScreenshot()?.let { bitmap ->
+                java.io.File(folder, "saved-list-failure.png").outputStream().use {
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+            }
+            throw error
+        }
+    }
+
+    /** Udostępnia lokalne odpowiedzi HTTP potrzebne scenariuszom prywatnych list zapisanych wydarzeń. */
     private class ListsFixture : Closeable {
         private val server = ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))
         val port = server.localPort
@@ -172,8 +220,10 @@ class SavedListsNavigationTest {
             }
         }
 
+        /** Tworzy skrócone podsumowanie listy. */
         private fun summary() = JSONObject().put("id", 7).put("name", name).put("userId", 1).put("eventsCount", if (saved) 1 else 0)
 
+        /** Dobiera kod i treść odpowiedzi testowego serwera według trasy żądania. */
         private fun respond(method: String, url: HttpUrl, body: String): Pair<Int, String> = when (url.encodedPath) {
             "/api/events/feed" -> 200 to """{"content":[$event],"number":0,"size":20,"totalElements":1,"totalPages":1,"first":true,"last":true}"""
             "/api/events", "/api/users/1/events" -> 200 to """{"content":[],"number":0,"size":20,"totalElements":0,"totalPages":0,"first":true,"last":true}"""
@@ -211,6 +261,7 @@ class SavedListsNavigationTest {
             else -> 404 to "{}"
         }
 
+        /** Odczytuje wiersz z binarnego strumienia protokołu testowego. */
         private fun DataInputStream.readLineBytes(): String = buildString {
             while (true) {
                 val byte = readUnsignedByte()
@@ -219,6 +270,7 @@ class SavedListsNavigationTest {
             }
         }
 
+        /** Zamyka zasób testowy używany w bieżącym scenariuszu. */
         override fun close() = server.close()
     }
 }

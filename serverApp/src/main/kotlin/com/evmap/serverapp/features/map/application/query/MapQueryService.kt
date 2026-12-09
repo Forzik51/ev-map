@@ -8,11 +8,23 @@ import com.evmap.serverapp.features.search.application.query.SearchService
 import org.springframework.stereotype.Service
 import java.time.OffsetDateTime
 
+/** Sprawdza parametry zapytań mapy i przekazuje je do przestrzennej warstwy odczytu. */
 @Service
 class MapQueryService(
     private val readRepo: MapReadRepository,
     private val searchService: SearchService,
 ) {
+    /**
+     * Wyszukuje wydarzenia, których geometria znajduje się w zadanym promieniu od punktu.
+     *
+     * @param lat szerokość geograficzna w stopniach.
+     * @param lng długość geograficzna w stopniach.
+     * @param radiusMeters promień wyszukiwania w metrach.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     fun findNearby(
         lat: Double,
         lng: Double,
@@ -48,6 +60,18 @@ class MapQueryService(
         )
     }
 
+    /**
+     * Pobiera wydarzenia przecinające prostokąt widocznej mapy.
+     *
+     * @param minLat południowa granica szerokości geograficznej w stopniach.
+     * @param minLng zachodnia granica długości geograficznej w stopniach.
+     * @param maxLat północna granica szerokości geograficznej w stopniach.
+     * @param maxLng wschodnia granica długości geograficznej w stopniach.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     fun findBounds(
         minLat: Double,
         minLng: Double,
@@ -83,6 +107,18 @@ class MapQueryService(
         )
     }
 
+    /**
+     * Grupuje przestrzennie wydarzenia dla wskazanych granic i zbliżenia.
+     *
+     * @param minLat południowa granica szerokości geograficznej w stopniach.
+     * @param minLng zachodnia granica długości geograficznej w stopniach.
+     * @param maxLat północna granica szerokości geograficznej w stopniach.
+     * @param maxLng wschodnia granica długości geograficznej w stopniach.
+     * @param zoom poziom zbliżenia mapy.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     fun findClusters(
         minLat: Double,
         minLng: Double,
@@ -115,6 +151,18 @@ class MapQueryService(
         )
     }
 
+    /**
+     * Pobiera widoczne wydarzenia i przekłada je na kolekcję GeoJSON.
+     *
+     * @param minLat południowa granica szerokości geograficznej w stopniach.
+     * @param minLng zachodnia granica długości geograficznej w stopniach.
+     * @param maxLat północna granica szerokości geograficznej w stopniach.
+     * @param maxLng wschodnia granica długości geograficznej w stopniach.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     fun findGeoJson(
         minLat: Double,
         minLng: Double,
@@ -145,8 +193,27 @@ class MapQueryService(
             ),
         )
 
+    /**
+     * Odczytuje dane wskazanego zasobu mapy.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     fun findDetails(eventId: Long): ViewMapEventDetails = readRepo.findDetails(eventId)
 
+    /**
+     * Wyszukuje dane mapy pasujące do zapytania.
+     *
+     * @param query tekst wyszukiwania.
+     * @param lat szerokość geograficzna w stopniach.
+     * @param lng długość geograficzna w stopniach.
+     * @param distanceKm ograniczenie odległości w kilometrach.
+     * @param ratingFrom dolna granica ocen uwzględnianych w wynikach, jeśli podano.
+     * @param ratingTo górna granica ocen uwzględnianych w wynikach, jeśli podano.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     fun search(
         query: String,
         lat: Double?,
@@ -195,6 +262,14 @@ class MapQueryService(
         )
     }
 
+    /**
+     * Sprawdza zakres i uporządkowanie geograficznych granic zapytania.
+     *
+     * @param minLat południowa granica szerokości geograficznej w stopniach.
+     * @param minLng zachodnia granica długości geograficznej w stopniach.
+     * @param maxLat północna granica szerokości geograficznej w stopniach.
+     * @param maxLng wschodnia granica długości geograficznej w stopniach.
+     */
     private fun validateBounds(minLat: Double, minLng: Double, maxLat: Double, maxLng: Double) {
         if (minLat !in -90.0..90.0 || maxLat !in -90.0..90.0) throw IllegalArgumentException("lat bounds must be in range -90..90")
         if (minLng !in -180.0..180.0 || maxLng !in -180.0..180.0) throw IllegalArgumentException("lng bounds must be in range -180..180")
@@ -202,6 +277,7 @@ class MapQueryService(
         if (minLng > maxLng) throw IllegalArgumentException("minLng must be less than or equal to maxLng")
     }
 
+    /** Sprawdza, czy wybrana kolejność należy do obsługiwanych trybów sortowania. */
     private fun validateSort(sort: String?) {
         if (sort == null) return
         if (sort !in setOf("distance", "rating", "date", "relevance")) {

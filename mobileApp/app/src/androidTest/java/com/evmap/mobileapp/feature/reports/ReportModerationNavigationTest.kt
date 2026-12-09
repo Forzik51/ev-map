@@ -6,7 +6,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.evmap.mobileapp.appComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,10 +37,12 @@ import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
+/** Grupuje scenariusze testowe dotyczące zgłaszania wydarzeń i moderacji. */
 @RunWith(AndroidJUnit4::class)
 class ReportModerationNavigationTest {
-    @get:Rule val compose = createEmptyComposeRule()
+    @get:Rule val compose = appComposeRule()
 
+    /** Sprawdza zgłoszenie wydarzenia i proces decyzji z ponowieniem oraz konfliktem. */
     @Test
     fun submitsAReportAndReviewsItWithRetryAndConflictHandling() {
         val store = testTokenStore(InstrumentationRegistry.getInstrumentation().targetContext)
@@ -83,6 +85,7 @@ class ReportModerationNavigationTest {
                     compose.onNodeWithText("Confirm report").performClick()
 
                     val reason = compose.onNode(hasSetTextAction() and hasText("Reason", substring = true))
+                    awaitText("Reason", substring = true)
                     reason.performTextReplacement("Confirmed after reviewing the event")
                     compose.onNodeWithText("Save decision").performClick()
                     awaitText("The server could not complete the request. Try again.")
@@ -111,6 +114,7 @@ class ReportModerationNavigationTest {
                     compose.onNodeWithText("Conflicting report").performClick()
                     awaitEnabled("Dismiss report")
                     compose.onNodeWithText("Dismiss report").performClick()
+                    awaitText("Reason", substring = true)
                     reason.performTextReplacement("My draft")
                     compose.onNodeWithText("Save decision").performClick()
                     awaitText("This report has already been reviewed.")
@@ -131,22 +135,38 @@ class ReportModerationNavigationTest {
         }
     }
 
-    private fun awaitText(text: String) {
-        compose.waitUntil(15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    /** Czeka na pojawienie się oczekiwanego tekstu w drzewie semantycznym UI. */
+    private fun awaitText(text: String, substring: Boolean = false) {
+        compose.waitUntil(15_000) { compose.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /** Czeka, aż element o podanym opisie dostępności pojawi się na ekranie. */
     private fun awaitDescription(text: String) {
         compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /** Czeka na aktywny element UI o wskazanej etykiecie. */
     private fun awaitEnabled(text: String) {
         compose.waitUntil(15_000) { compose.onAllNodes(hasText(text) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /**
+     * Dane zgłoszenia przechwycone po wysłaniu formularza zgłoszenia.
+     *
+     * @property eventId identyfikator wydarzenia.
+     * @property categoryId identyfikator wybranej kategorii.
+     */
     private data class SubmittedReport(val eventId: Long, val categoryId: Long, val description: String)
+    /**
+     * Dane decyzji przechwyconej po przesłaniu formularza moderatora.
+     *
+     * @property reportId identyfikator zgłoszenia.
+     */
     private data class SubmittedDecision(val reportId: Long, val status: String, val reason: String)
+    /** Domenowy opis zgłoszenia wydarzenia z kategorią, autorem i statusem. */
     private data class Report(val id: Long, val description: String, var status: String = "OPEN", var reason: String? = null)
 
+    /** Udostępnia lokalne odpowiedzi HTTP potrzebne scenariuszom zgłaszania wydarzeń i moderacji. */
     private class ModerationFixture : Closeable {
         private val server = ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))
         val port = server.localPort
@@ -162,6 +182,7 @@ class ReportModerationNavigationTest {
             }
         }
 
+        /** Odczytuje żądanie z testowego gniazda i zapisuje przygotowaną odpowiedź HTTP. */
         private fun serve(socket: Socket) {
             socket.soTimeout = 5_000
             val input = DataInputStream(BufferedInputStream(socket.getInputStream()))
@@ -180,6 +201,7 @@ class ReportModerationNavigationTest {
             }
         }
 
+        /** Dobiera kod i treść odpowiedzi testowego serwera według trasy żądania. */
         private fun respond(method: String, url: HttpUrl, body: String): Pair<Int, String> = when (url.encodedPath) {
             "/api/events/feed" -> 200 to """{"content":[$event],"number":0,"size":20,"totalElements":1,"totalPages":1,"first":true,"last":true}"""
             "/api/events", "/api/events/5/comments", "/api/users/1/events" -> 200 to """{"content":[],"number":0,"size":20,"totalElements":0,"totalPages":0,"first":true,"last":true}"""
@@ -222,6 +244,7 @@ class ReportModerationNavigationTest {
             else -> 404 to "{}"
         }
 
+        /** Tworzy skrócone podsumowanie zgłoszenia. */
         private fun summary(report: Report): JSONObject = JSONObject()
             .put("id", report.id)
             .put("description", report.description)
@@ -232,6 +255,7 @@ class ReportModerationNavigationTest {
             .put("status", report.status)
             .put("userId", 1)
 
+        /** Odczytuje dane wskazanego zasobu zgłoszenia. */
         private fun details(report: Report): String {
             val decision = report.reason?.let { reason ->
                 JSONObject()
@@ -246,6 +270,7 @@ class ReportModerationNavigationTest {
             return """{"report":${summary(report)},"decisions":${if (decision == null) "[]" else "[$decision]"}}"""
         }
 
+        /** Odczytuje pojedynczy wiersz komunikatu HTTP z połączenia testowego. */
         private fun DataInputStream.readHttpLine(): String = buildString {
             while (true) {
                 val byte = readUnsignedByte()
@@ -254,6 +279,7 @@ class ReportModerationNavigationTest {
             }
         }
 
+        /** Zamyka zasób testowy używany w bieżącym scenariuszu. */
         override fun close() = server.close()
     }
 }

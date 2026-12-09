@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service
 import java.time.Duration
 import java.time.Instant
 
+/** Wystawia podpisany token dostępu z tożsamością, rolą oraz wersją uwierzytelnienia. */
 @Service
 class JwtTokenService(
     private val jwtEncoder: JwtEncoder,
@@ -19,6 +20,7 @@ class JwtTokenService(
 ) {
     val accessTokenTtl: Duration = Duration.ofMinutes(accessTokenMinutes)
 
+    /** Podpisuje token dostępu dla podanego konta z określonym terminem ważności. */
     fun createAccessToken(user: AuthUser): String {
         val now = Instant.now()
         val claims = JwtClaimsSet.builder()

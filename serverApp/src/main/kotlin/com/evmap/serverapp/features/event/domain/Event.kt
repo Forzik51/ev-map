@@ -1,5 +1,14 @@
 package com.evmap.serverapp.features.event.domain
 
+/**
+ * Model domenowy wydarzenia łączący opis, harmonogram, miejsce, organizatora i klasyfikację.
+ *
+ * @property locationId identyfikator miejsca.
+ * @property userId identyfikator konta użytkownika.
+ * @property categoryIds identyfikatory kategorii używane do filtrowania.
+ * @property timeZone identyfikator strefy czasowej harmonogramu.
+ * @property tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+ */
 data class Event(
     val id: Long? = null,
     val name: String,

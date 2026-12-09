@@ -15,6 +15,11 @@ import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import javax.inject.Inject
 
+/**
+ * Stan panelu administratora obejmujący zgłoszenia, propozycje kategorii i formularz wiadomości e-mail.
+ *
+ * @property userId identyfikator konta użytkownika.
+ */
 data class AdminModerationUiState(
     val reports: List<ReportDto> = emptyList(),
     val categoryRequests: List<com.evmap.mobileapp.core.data.dto.CategoryRequestDto> = emptyList(),
@@ -30,6 +35,7 @@ data class AdminModerationUiState(
     val error: String? = null,
 )
 
+/** Koordynuje przegląd zgłoszeń, decyzje w sprawie kategorii i wysyłkę wiadomości przez administratora. */
 @HiltViewModel
 class AdminModerationViewModel @Inject constructor(
     private val repository: ReportsRepository,
@@ -40,6 +46,7 @@ class AdminModerationViewModel @Inject constructor(
 
     private var loadJob: Job? = null
 
+    /** Przekazuje decyzję administratora w sprawie propozycji kategorii. */
     fun decideCategory(id: Long, approved: Boolean) {
         viewModelScope.launch {
             try { locations.api.decide(id,mapOf("approved" to approved));refresh() }
@@ -48,12 +55,14 @@ class AdminModerationViewModel @Inject constructor(
         }
     }
 
+    /** Ustawia kryterium statusu używane do pobrania zgłoszeń. */
     fun selectFilter(status: ReportStatus) {
         if (status == state.value.filter) return
         _state.update { it.copy(filter = status, reports = emptyList()) }
         refresh()
     }
 
+    /** Pobiera zgłoszenia dla aktualnego filtra i odświeża dane panelu moderatora. */
     fun refresh() {
         loadJob?.cancel()
         val filter = state.value.filter
@@ -78,12 +87,16 @@ class AdminModerationViewModel @Inject constructor(
         }
     }
 
+    /** Aktualizuje roboczą wartość formularza: temat wiadomości. */
     fun updateSubject(value: String) = _state.update { it.copy(subject = value, message = null, error = null) }
 
+    /** Aktualizuje roboczą wartość formularza: treść wiadomości. */
     fun updateBody(value: String) = _state.update { it.copy(body = value, message = null, error = null) }
 
+    /** Aktualizuje roboczą wartość formularza: identyfikator adresata. */
     fun updateUserId(value: String) = _state.update { it.copy(userId = value, message = null, error = null) }
 
+    /** Uruchamia wysyłkę wiadomości do wszystkich odbiorców. */
     fun sendToAll() = sendEmail { subject, body ->
         repository.sendEmailToAll(subject, body).map { summary ->
             when {
@@ -94,6 +107,7 @@ class AdminModerationViewModel @Inject constructor(
         }
     }
 
+    /** Przekazuje wiadomość do wysyłki do pojedynczego adresata. */
     fun sendToUser() {
         val userId = _state.value.userId.toLongOrNull()
         if (userId == null) {
@@ -103,6 +117,7 @@ class AdminModerationViewModel @Inject constructor(
         sendEmail { subject, body -> repository.sendEmailToUser(userId, subject, body).map { "Email sent" } }
     }
 
+    /** Przekazuje wypełnioną wiadomość do wysłania i aktualizuje stan operacji. */
     private fun sendEmail(request: suspend (String, String) -> Result<String>) = viewModelScope.launch {
         if (_state.value.sendingEmail) return@launch
         val subject = _state.value.subject.trim()

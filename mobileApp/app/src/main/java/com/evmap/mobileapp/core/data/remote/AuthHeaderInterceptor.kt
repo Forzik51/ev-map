@@ -6,9 +6,11 @@ import okhttp3.Response
 import java.util.UUID
 import javax.inject.Inject
 
+/** Dodaje wersję klienta i właściwy token dostępu do żądań kierowanych do backendu. */
 class AuthHeaderInterceptor @Inject constructor(
     private val tokenStore: TokenStore,
 ) : Interceptor {
+    /** Modyfikuje żądanie HTTP zgodnie z konfiguracją klienta przed przekazaniem go dalej. */
     override fun intercept(chain: Interceptor.Chain): Response {
         val session = tokenStore.session()
         val request = chain.request()

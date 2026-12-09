@@ -34,10 +34,12 @@ import feature.map.ui.MapStyleStatus
 import core.ui.model.MapCameraUi
 import kotlinx.coroutines.flow.emptyFlow
 
+/** Grupuje scenariusze testowe dotyczące wydarzeń, formularza i galerii. */
 @RunWith(AndroidJUnit4::class)
 class EventFormUiTest {
     @get:Rule val compose=createComposeRule()
 
+    /** Sprawdza widoczność wierzchołków i wielokąta rysowanego obszaru. */
     @Test fun drawingAnAreaRendersItsVerticesAndPolygon() {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val styleFile=File(context.cacheDir,"picker-ui-test.json")
@@ -65,6 +67,7 @@ class EventFormUiTest {
         } finally {styleFile.delete()}
     }
 
+    /** Sprawdza zapis bez zdjęć, walidację opcjonalnego terminu i trwałość szkicu formularza. */
     @Test fun emptyPhotosOptionalDateValidationAndPersistentDraft() {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val tokens=TokenStore(context)
@@ -78,9 +81,11 @@ class EventFormUiTest {
         } as EventsApi
         val locations=LocationRepository(Retrofit.Builder().baseUrl("http://127.0.0.1:1/").addConverterFactory(MoshiConverterFactory.create(moshi)).build())
         val stores=mutableListOf<ViewModelStore>()
+        /** Tworzy egzemplarz modelu widoku z testowymi danymi wejściowymi. */
         fun newModel(): EventFormViewModel {
             val store=ViewModelStore().also(stores::add)
             return ViewModelProvider(store,object: ViewModelProvider.Factory {
+                /** Tworzy nowy zapis wydarzenia. */
                 @Suppress("UNCHECKED_CAST") override fun <T: ViewModel> create(modelClass: Class<T>): T =
                     EventFormViewModel(SavedStateHandle(),EventsRepository(api),locations,ImageMultipart(context),drafts) as T
             })[EventFormViewModel::class.java]

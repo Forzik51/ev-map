@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import com.evmap.mobileapp.core.data.dto.EventCategoryDto
 import javax.inject.Inject
 
+/** Udostępnia stronicowane dane strumienia wydarzeń dla ekranu głównego. */
 @HiltViewModel
 class FeedViewModel @Inject constructor(
     private val repo: EventsRepository,

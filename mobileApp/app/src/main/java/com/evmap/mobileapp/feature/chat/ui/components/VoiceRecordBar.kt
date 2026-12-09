@@ -15,6 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import core.designsystem.Spacing
 
+/**
+ * Wyświetla czas nagrania głosu oraz akcje zakończenia i anulowania.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @SuppressLint("DefaultLocale")
 @Composable
 fun VoiceRecordBar(

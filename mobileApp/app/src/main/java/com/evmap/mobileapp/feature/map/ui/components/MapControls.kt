@@ -14,6 +14,12 @@ import androidx.compose.ui.Modifier
 import core.designsystem.Spacing
 import core.ui.components.ActionIconButton
 
+/**
+ * Wyświetla przyciski zbliżania, przywracania kadru i lokalizacji urządzenia.
+ *
+ * @param onMyLocation akcja rozpoczęcia ustalania pozycji urządzenia.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun MapControls(
     onZoomIn: () -> Unit,

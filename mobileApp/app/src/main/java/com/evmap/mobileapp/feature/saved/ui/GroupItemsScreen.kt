@@ -42,6 +42,12 @@ import core.ui.model.ViewMode
 import feature.events.ui.components.EventCard
 import feature.events.ui.components.EventGridCard
 
+/**
+ * Wyświetla wpisy prywatnej listy i akcje zarządzania listą.
+ *
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ * @param onRetry akcja ponowienia nieudanego pobrania.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupItemsScreen(
@@ -123,6 +129,11 @@ fun GroupItemsScreen(
     }
 }
 
+/**
+ * Pokazuje zapisane wydarzenie i akcję usunięcia go z listy.
+ *
+ * @param onSave akcja zapisu wybranej pozycji lub bieżącego formularza.
+ */
 @Composable
 private fun SavedEventCard(
     event: EventUi,

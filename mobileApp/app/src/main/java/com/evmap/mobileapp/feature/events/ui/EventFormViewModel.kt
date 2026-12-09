@@ -16,7 +16,20 @@ import java.time.*
 import java.util.UUID
 import javax.inject.Inject
 
+/**
+ * Lokalne zdjęcie oczekujące na wysłanie z identyfikatorem ponowienia i ewentualnym błędem.
+ *
+ * @property uploadId identyfikator przesłania przydatny do rozpoznania ponowienia.
+ */
 data class PendingEventPhoto(val uri: Uri,val uploadId: String=UUID.randomUUID().toString(),val error: String?=null)
+/**
+ * Stan edycji wydarzenia z harmonogramem, lokalizacją, szkicem, kategoriami i kolejką zdjęć.
+ *
+ * @property timeZone identyfikator strefy czasowej harmonogramu.
+ * @property locationId identyfikator miejsca, jeśli podano.
+ * @property categoryIds identyfikatory kategorii używane do filtrowania.
+ * @property clientRequestId identyfikator żądania umożliwiający rozpoznanie ponowienia.
+ */
 data class EventFormState(
     val editing: Boolean,val loading: Boolean=true,val ready: Boolean=false,val saving: Boolean=false,
     val title: String="",val description: String="",val startsAt: Instant?=null,val endsAt: Instant?=null,
@@ -28,6 +41,7 @@ data class EventFormState(
     val creationUnconfirmed: Boolean=false,val clientRequestId: String=UUID.randomUUID().toString(),val submission: CreateEventRequest?=null,val draftRestored: Boolean=false,val preparingPhotos: Boolean=false,val discardedUploadIds: Set<String> = emptySet(),
 )
 
+/** Obsługuje walidację, lokalne szkice oraz zapis wydarzenia i jego zdjęć. */
 @HiltViewModel
 class EventFormViewModel @Inject constructor(savedStateHandle: SavedStateHandle,private val events: EventsRepository,private val locations: LocationRepository,private val photoUploader: ImageMultipart,private val drafts: EventDraftStore): ViewModel() {
     private val editingId=savedStateHandle.get<Long>("eventId")
@@ -36,6 +50,7 @@ class EventFormViewModel @Inject constructor(savedStateHandle: SavedStateHandle,
     val state=_state.asStateFlow()
     private var loadJob: Job?=null
     private var tagsJob: Job?=null
+    /** Obserwuje stan formularza i utrwala jego kolejne wersje w lokalnym szkicu. */
     @OptIn(FlowPreview::class)
     private fun observeDraft()=viewModelScope.launch {
         state.debounce(400).collect { snapshot ->
@@ -44,6 +59,7 @@ class EventFormViewModel @Inject constructor(savedStateHandle: SavedStateHandle,
     }
     private var draftJob=observeDraft()
     init { load() }
+    /** Pobiera dane potrzebne do edycji albo utworzenia wydarzenia i odtwarza dostępny szkic. */
     fun load() {
         if(loadJob?.isActive==true) return
         loadJob=viewModelScope.launch {
@@ -62,9 +78,13 @@ class EventFormViewModel @Inject constructor(savedStateHandle: SavedStateHandle,
             } catch(ex: CancellationException) { throw ex } catch(ex: Exception) { _state.update { it.copy(loading=false,error=ex.eventError()) } }
         }
     }
+    /** Stosuje przekazaną zmianę roboczego stanu formularza, jeśli formularz nie jest zapisywany. */
     private fun edit(block: (EventFormState)->EventFormState) { _state.update { if(it.saving || it.savedEventId!=null || it.submission!=null) it else block(it).copy(error=null,fieldErrors=emptyMap()) } }
+    /** Aktualizuje roboczy tytuł wydarzenia. */
     fun updateTitle(value: String)=edit { it.copy(title=value) }
+    /** Aktualizuje opis przypisany do obsługiwanego formularza lub zasobu. */
     fun updateDescription(value: String)=edit { it.copy(description=value) }
+    /** Aktualizuje wpisane tagi i związane z nimi podpowiedzi. */
     fun updateTags(value: String) {
         edit {it.copy(tagsText=value)}
         tagsJob?.cancel()
@@ -74,34 +94,53 @@ class EventFormViewModel @Inject constructor(savedStateHandle: SavedStateHandle,
             catch(ex: CancellationException) {throw ex} catch(_: Exception) {_state.update {it.copy(tagSuggestions=emptyList())}}
         }
     }
+    /** Dodaje wybrany tag do roboczej klasyfikacji wydarzenia. */
     fun chooseTag(name: String) { val parts=state.value.tagsText.split(',').dropLast(1).map(String::trim).filter(String::isNotEmpty);updateTags((parts+name).distinctBy {it.lowercase()}.joinToString(", ")+", ") }
 
+    /** Przełącza obecność harmonogramu w formularzu wydarzenia. */
     fun setDateEnabled(value: Boolean)=edit { it.copy(dateEnabled=value) }
+    /** Przełącza między terminem dziennym a terminem z godziną. */
     fun setTimeEnabled(value: Boolean)=edit { it.copy(timeEnabled=value) }
+    /** Aktualizuje strefę czasową harmonogramu wydarzenia. */
     fun updateTimeZone(value: String)=edit { s->
         val previous=ZoneId.of(s.timeZone);val next=ZoneId.of(value)
         s.copy(timeZone=value,startsAt=s.startsAt?.atZone(previous)?.toLocalDateTime()?.atZone(next)?.toInstant(),endsAt=s.endsAt?.atZone(previous)?.toLocalDateTime()?.atZone(next)?.toInstant())
     }
+    /** Zmienia datę rozpoczęcia w roboczym harmonogramie. */
     fun updateStartDate(value: LocalDate)=edit { it.copy(startsAt=onDate(it.startsAt,value,it.timeZone)) }
+    /** Zmienia roboczą końcową datę harmonogramu wydarzenia. */
     fun updateEndDate(value: LocalDate)=edit { it.copy(endsAt=onDate(it.endsAt ?: it.startsAt,value,it.timeZone)) }
+    /** Aktualizuje roboczą wartość formularza: godzinę. */
     fun updateTime(end: Boolean,hour: Int,minute: Int)=edit { s ->
         val current=if(end) s.endsAt ?: s.startsAt else s.startsAt
         val updated=(current ?: LocalDate.now().atStartOfDay(ZoneId.of(s.timeZone)).toInstant()).atZone(ZoneId.of(s.timeZone)).withHour(hour).withMinute(minute).withSecond(0).withNano(0).toInstant()
         if(end) s.copy(endsAt=updated) else s.copy(startsAt=updated)
     }
+    /** Usuwa opcjonalny koniec harmonogramu z formularza. */
     fun clearEndDate()=edit { it.copy(endsAt=null) }
+    /** Dodaje lub usuwa wskazaną kategorię w formularzu. */
     fun toggleCategory(id: Long)=edit { it.copy(categoryIds=if(id in it.categoryIds) it.categoryIds-id else it.categoryIds+id) }
+    /** Aktualizuje tekst zapytania o miejsce w formularzu wydarzenia. */
     fun updateLocationQuery(value: String) { _state.update { it.copy(locationQuery=value) } }
+    /**
+     * Wysyła zapytanie o miejsca i aktualizuje wyniki w formularzu wydarzenia.
+     *
+     * @param query tekst wyszukiwania.
+     */
     fun searchLocation(query: String=state.value.locationQuery) {
         if(state.value.locationSearching) return
         _state.update { it.copy(locationSearching=true,locationError=null) }
         viewModelScope.launch { try { val items=locations.api.search(query.trim());_state.update { it.copy(locationResults=items,locationSearching=false) } } catch(ex: CancellationException) { throw ex } catch(ex: Exception) { _state.update { it.copy(locationSearching=false,locationError=ex.eventError()) } } }
     }
+    /** Potwierdza miejsce i zapisuje wybór w formularzu. */
     fun selectLocation(item: LocationDto,onSelected: ()->Unit = {}) {
         viewModelScope.launch { try { val selected=locations.select(item);edit { it.copy(locationId=selected.id,locationName=selected.name) };onSelected() } catch(ex: CancellationException) { throw ex } catch(ex: Exception) { _state.update { it.copy(error=ex.eventError()) } } }
     }
+    /** Zapisuje nowe miejsce opisane geometrią i kategorią. */
     suspend fun createLocation(request: CreateLocationRequest): LocationDto = locations.api.create(request)
+    /** Wysyła propozycję nowej kategorii do rozpatrzenia przez administratora. */
     fun proposeCategory(name: String) { viewModelScope.launch { try { locations.api.propose(mapOf("name" to name.trim()));_state.update { it.copy(error=null,notice="Suggestion sent to the administrator. For now, select Other and add a tag.") } } catch(ex: CancellationException) { throw ex } catch(ex: Exception) { _state.update { it.copy(error=ex.eventError()) } } } }
+    /** Przygotowuje zaznaczone zdjęcia lokalnie i dołącza je do kolejki formularza. */
     fun addPhotos(uris: List<Uri>) {
         if(state.value.preparingPhotos || state.value.saving) return
         val count=state.value.existingPhotos.count { it.id !in state.value.photosToDelete }+state.value.pendingPhotos.size
@@ -113,11 +152,17 @@ class EventFormViewModel @Inject constructor(savedStateHandle: SavedStateHandle,
             finally { _state.update { it.copy(preparingPhotos=false) } }
         }
     }
+    /** Usuwa zdjęcie oczekujące z formularza i zwalnia przygotowany plik. */
     fun removePendingPhoto(id: String) { val photo=state.value.pendingPhotos.find { it.uploadId==id };_state.update { it.copy(pendingPhotos=it.pendingPhotos.filterNot { it.uploadId==id },photoOrder=it.photoOrder-"p:$id",discardedUploadIds=it.discardedUploadIds+id) };photo?.let { photoUploader.removePrepared(it.uri,owner) } }
+    /** Oznacza zapisane zdjęcie do usunięcia przy zatwierdzeniu formularza. */
     fun removeExistingPhoto(id: Long) { _state.update { it.copy(photosToDelete=it.photosToDelete+id,photoOrder=it.photoOrder-"s:$id") } }
+    /** Cofa oznaczenie istniejących zdjęć przeznaczonych do usunięcia. */
     fun undoPhotoRemovals() { _state.update { s->s.copy(photosToDelete=emptySet(),photoOrder=s.photoOrder+s.existingPhotos.filter { "s:${it.id}" !in s.photoOrder }.map { "s:${it.id}" }) } }
+    /** Zmienia kolejność zdjęcia w roboczej galerii formularza. */
     fun movePhoto(key: String,first: Boolean=false,delta: Int=0) { _state.update { s ->if(s.saving) s else { val order=s.photoOrder.toMutableList();val from=order.indexOf(key);if(from<0) s else { order.removeAt(from);order.add(if(first) 0 else (from+delta).coerceIn(0,order.size),key);s.copy(photoOrder=order) } } } }
+    /** Rozwiązuje wybraną lokalizację i zapisuje ją w roboczym formularzu. */
     suspend fun confirmLocation(item: LocationDto) { val selected=locations.select(item);edit {it.copy(locationId=selected.id,locationName=selected.name)} }
+    /** Obsługuje opuszczenie formularza i zachowanie roboczego szkicu, jeżeli zapis jest potrzebny. */
     fun leave(onDone: ()->Unit) {
         if(state.value.saving || state.value.preparingPhotos) return
         viewModelScope.launch {
@@ -125,7 +170,9 @@ class EventFormViewModel @Inject constructor(savedStateHandle: SavedStateHandle,
             catch(ex: CancellationException) {throw ex} catch(ex: Exception) {_state.update {it.copy(error="Could not save the draft")}}
         }
     }
+    /** Usuwa lokalny szkic formularza wydarzenia. */
     fun deleteDraft() { viewModelScope.launch { draftJob.cancelAndJoin();withContext(Dispatchers.IO) { drafts.clear(owner,editingId) };state.value.pendingPhotos.forEach { photoUploader.removePrepared(it.uri,owner) };_state.value=EventFormState(editing=editingId!=null);draftJob=observeDraft();load() } }
+    /** Sprawdza kompletność formularza i zapisuje wydarzenie, po czym synchronizuje zdjęcia i ich kolejność. */
     fun save() {
         val snapshot=state.value
         if(!snapshot.ready || snapshot.saving || snapshot.preparingPhotos) return
@@ -169,9 +216,11 @@ class EventFormViewModel @Inject constructor(savedStateHandle: SavedStateHandle,
             } finally { _state.update { it.copy(saving=false) } }
         }
     }
+    /** Kończy zapis formularza po przetworzeniu zmian w zdjęciach. */
     fun finishWithSavedPhotos() { state.value.savedEventId?.let { id->_state.update { it.copy(finishedEventId=id) } } }
 }
 
+/** Zbiera błędy wymaganych pól i harmonogramu przed wysłaniem formularza. */
 internal fun validateEventForm(s: EventFormState): Map<String,String> = buildMap {
     if(s.title.trim().length !in 1..100) put("name","Enter a title of up to 100 characters")
     if(s.description.trim().length !in 1..2000) put("description","Enter a description of up to 2,000 characters")
@@ -184,12 +233,14 @@ internal fun validateEventForm(s: EventFormState): Map<String,String> = buildMap
     val tags=s.tagsText.split(',').map(String::trim).filter(String::isNotEmpty)
     if(tags.size>5 || tags.any { it.length>30 }) put("tags","Up to 5 tags, up to 30 characters each")
 }
+/** Buduje żądanie zapisu z aktualnych danych formularza wydarzenia. */
 internal fun EventFormState.toRequest(): CreateEventRequest {
     val errors=validateEventForm(this);require(errors.isEmpty()) { errors.values.first() }
     val zone=ZoneId.of(timeZone)
     return CreateEventRequest(title.trim(),description.trim(),startsAt.takeIf { dateEnabled && timeEnabled }?.toString(),endsAt.takeIf { dateEnabled && timeEnabled }?.toString(),requireNotNull(locationId),categoryIds.toList().sorted(),
         dateMode=if(!dateEnabled) "UNSPECIFIED" else if(timeEnabled) "DATETIME" else "DATE",startsOn=startsAt.takeIf { dateEnabled && !timeEnabled }?.atZone(zone)?.toLocalDate()?.toString(),endsOn=endsAt.takeIf { dateEnabled && !timeEnabled }?.atZone(zone)?.toLocalDate()?.toString(),timeZone=timeZone,tags=tagsText.split(',').map(String::trim).filter(String::isNotEmpty).distinctBy { it.lowercase() },clientRequestId=clientRequestId)
 }
+/** Łączy datę kalendarzową z godziną w harmonogramie wydarzenia. */
 private fun onDate(previous: Instant?,date: LocalDate,zoneName: String): Instant {
     val zone=runCatching { ZoneId.of(zoneName) }.getOrDefault(ZoneId.systemDefault())
     return previous?.atZone(zone)?.with(date)?.toInstant() ?: date.atStartOfDay(zone).toInstant()

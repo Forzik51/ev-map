@@ -9,6 +9,7 @@ spring:
     baseline-on-migrate: false
 
 app:
+  minimum-client-version: ${APP_MIN_CLIENT_VERSION:3}
   mail:
     from: ${APP_MAIL_FROM}
 

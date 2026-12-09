@@ -20,8 +20,14 @@ import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject
 
-enum class SavedDialog { NAME, DELETE }
+/** Rodzaj aktualnego dialogu dotyczącego nazwy albo usunięcia listy. */
+enum class SavedDialog {
+    /** Otwiera formularz nazwy przy tworzeniu lub zmianie listy. */
+    NAME,
+/** Reprezentuje potwierdzenie usunięcia listy. */
+DELETE }
 
+/** Stan prywatnych list, widoku zawartości, dialogu i operacji zapisu. */
 data class SavedUiState(
     val groups: List<SavedGroupUi> = emptyList(),
     val groupItems: GroupItemsUi? = null,
@@ -37,6 +43,7 @@ data class SavedUiState(
     val busy: Boolean get() = loading || writing
 }
 
+/** Zarządza tworzeniem, zmianą nazwy i usuwaniem prywatnych list oraz ich zawartością. */
 @HiltViewModel
 class SavedViewModel @Inject constructor(
     private val repository: ListsRepository,
@@ -48,6 +55,7 @@ class SavedViewModel @Inject constructor(
     val state = _state.asStateFlow()
     private var loadJob: Job? = null
 
+    /** Pobiera odpowiednio listy bieżącego użytkownika albo zawartość wskazanej listy. */
     fun load() {
         if (loadJob?.isActive == true || state.value.writing || state.value.deleted || state.value.savedTo != null) return
         _state.update { it.copy(loading = true, loadError = null) }
@@ -74,24 +82,29 @@ class SavedViewModel @Inject constructor(
         }
     }
 
+    /** Przekształca błąd odczytu listy w stan dostępny dla ekranu. */
     private fun loadFailed(error: Throwable) {
         val unavailable = error is HttpException && (error.code() == 404 || error.code() == 403)
         _state.update { it.copy(loading = false, loadError = error.savedMessage(), groupItems = it.groupItems.takeUnless { unavailable }) }
     }
 
+    /** Przygotowuje dialog tworzenia albo zmiany nazwy listy. */
     fun openNameDialog() {
         if (state.value.busy || groupId != null && state.value.groupItems == null) return
         _state.update { it.copy(dialog = SavedDialog.NAME, nameDraft = it.groupItems?.title.orEmpty(), writeError = null) }
     }
 
+    /** Aktualizuje roboczą wartość formularza: nazwę. */
     fun updateName(value: String) {
         _state.update { if (it.writing) it else it.copy(nameDraft = value, writeError = null) }
     }
 
+    /** Zamyka dialog i odrzuca stan roboczy jego formularza. */
     fun dismissDialog() {
         _state.update { if (it.writing) it else it.copy(dialog = null, writeError = null) }
     }
 
+    /** Sprawdza nazwę i zapisuje nową listę albo aktualizuje nazwę istniejącej. */
     fun saveName() {
         val current = state.value
         if (current.dialog != SavedDialog.NAME || current.busy) return
@@ -111,23 +124,27 @@ class SavedViewModel @Inject constructor(
         }
     }
 
+    /** Otwiera potwierdzenie usunięcia wskazanego zasobu. */
     fun confirmDelete() {
         if (state.value.busy || state.value.groupItems == null) return
         _state.update { it.copy(dialog = SavedDialog.DELETE, writeError = null) }
     }
 
+    /** Usuwa prywatną listę po zatwierdzeniu operacji przez użytkownika. */
     fun deleteList() {
         val id = groupId ?: return
         if (state.value.dialog != SavedDialog.DELETE) return
         mutate({ repository.delete(id) }) { state, _ -> state.copy(dialog = null, deleted = true) }
     }
 
+    /** Zapisuje wybrane wydarzenie na wskazanej prywatnej liście. */
     fun saveEvent(list: SavedGroupUi) {
         val event = eventId ?: return
         val id = list.id.toLongOrNull() ?: return
         mutate({ repository.addEvent(id, event) }) { state, _ -> state.copy(savedTo = list.name) }
     }
 
+    /** Usuwa powiązanie wydarzenia z prywatną listą. */
     fun removeEvent(rawId: String) {
         val id = groupId ?: return
         val event = rawId.toLongOrNull() ?: return
@@ -136,6 +153,7 @@ class SavedViewModel @Inject constructor(
         }
     }
 
+    /** Przełącza prezentację wydarzeń między listą a siatką. */
     fun toggleView() {
         _state.update { state ->
             val group = state.groupItems ?: return@update state
@@ -143,6 +161,7 @@ class SavedViewModel @Inject constructor(
         }
     }
 
+    /** Wykonuje modyfikację listy, aktualizując stan zapisu i obsługując błąd. */
     private fun <T> mutate(request: suspend () -> Result<T>, apply: (SavedUiState, T) -> SavedUiState) {
         if (state.value.busy || state.value.deleted || state.value.savedTo != null) return
         _state.update { it.copy(writing = true, writeError = null) }
@@ -156,6 +175,7 @@ class SavedViewModel @Inject constructor(
     }
 }
 
+/** Dobiera komunikat ekranu dla błędu na zapisanej liście. */
 private fun Throwable.savedMessage(): String = when (this) {
     is HttpException -> when (code()) {
         401 -> "Sign in again to continue."

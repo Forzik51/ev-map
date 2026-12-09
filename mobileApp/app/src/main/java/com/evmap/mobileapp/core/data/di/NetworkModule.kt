@@ -18,10 +18,12 @@ import retrofit2.converter.moshi.MoshiConverterFactory
 import javax.inject.Named
 import javax.inject.Singleton
 
+/** Konfiguruje serializację, klientów HTTP i Retrofit wraz z uwierzytelnianiem sesji. */
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
+    /** Udostępnia klienta HTTP bez automatycznego odświeżania sesji. */
     @Provides @Singleton
     @Named("noAuthOkHttp")
     fun noAuthOkHttp(): OkHttpClient = OkHttpClient.Builder()
@@ -33,6 +35,7 @@ object NetworkModule {
             addInterceptor(logger)
         }.build()
 
+    /** Buduje klienta HTTP używanego do żądań backendu z uwierzytelnianiem. */
     @Provides @Singleton
     fun okHttp(
         authHeaderInterceptor: AuthHeaderInterceptor,
@@ -48,6 +51,11 @@ object NetworkModule {
             authenticator(tokenRefreshAuthenticator)
         }.build()
 
+    /**
+     * Udostępnia klienta HTTP do pobierania multimediów.
+     *
+     * @param baseUrl adres bazowy API.
+     */
     @Provides @Singleton
     @Named("mediaOkHttp")
     fun mediaOkHttp(
@@ -58,6 +66,7 @@ object NetworkModule {
     ): OkHttpClient {
         val backend = baseUrl.toHttpUrl()
         val chatAttachmentPath = Regex("^/api/chats/[0-9]+/attachments/[0-9]+$")
+        /** Sprawdza, czy adres wskazuje zasób multimedialny obsługiwanego backendu. */
         fun isBackendMedia(url: okhttp3.HttpUrl): Boolean =
             url.scheme == backend.scheme && url.host == backend.host && url.port == backend.port &&
                 (url.encodedPath.startsWith("/media/") || chatAttachmentPath.matches(url.encodedPath))
@@ -79,11 +88,17 @@ object NetworkModule {
             .build()
     }
 
+    /** Konfiguruje serializację i odczyt JSON modeli Kotlin. */
     @Provides @Singleton
     fun moshi(): Moshi = Moshi.Builder()
         .add(KotlinJsonAdapterFactory())
         .build()
 
+    /**
+     * Konfiguruje Retrofit z adresem API i serializacją JSON.
+     *
+     * @param baseUrl adres bazowy API.
+     */
     @Provides @Singleton
     fun retrofit(
         ok: OkHttpClient,
@@ -95,6 +110,11 @@ object NetworkModule {
         .client(ok)
         .build()
 
+    /**
+     * Tworzy klienta Retrofit przeznaczonego do odświeżania tokenów.
+     *
+     * @param baseUrl adres bazowy API.
+     */
     @Provides @Singleton
     @Named("refreshRetrofit")
     fun refreshRetrofit(
@@ -107,6 +127,7 @@ object NetworkModule {
         .client(ok)
         .build()
 
+    /** Tworzy interfejs [RefreshAuthApi] z przekazanej instancji Retrofit. */
     @Provides @Singleton
     @Named("refreshAuthApi")
     fun refreshAuthApi(

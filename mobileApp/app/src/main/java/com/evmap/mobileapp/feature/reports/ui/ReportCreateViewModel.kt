@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** Stan formularza zgłoszenia z dostępnymi kategoriami, treścią i wynikiem wysyłki. */
 data class ReportCreateUiState(
     val categories: List<ReportCategoryDto> = emptyList(),
     val selectedCategoryId: Long? = null,
@@ -24,6 +25,7 @@ data class ReportCreateUiState(
     val submitted: Boolean = false,
 )
 
+/** Pobiera kategorie zgłoszeń, sprawdza formularz i przesyła zgłoszenie wydarzenia. */
 @HiltViewModel
 class ReportCreateViewModel @Inject constructor(
     private val repository: ReportsRepository,
@@ -35,14 +37,25 @@ class ReportCreateViewModel @Inject constructor(
         loadCategories()
     }
 
+    /**
+     * Zmienia zaznaczoną kategorię w formularzu lub filtrze.
+     *
+     * @param categoryId identyfikator wybranej kategorii.
+     */
     fun selectCategory(categoryId: Long) {
         _state.update { it.copy(selectedCategoryId = categoryId, error = null,fieldErrors=it.fieldErrors-"categoryId") }
     }
 
+    /** Aktualizuje opis przypisany do obsługiwanego formularza lub zasobu. */
     fun updateDescription(value: String) {
         _state.update { it.copy(description = value, error = null,fieldErrors=it.fieldErrors-"description") }
     }
 
+    /**
+     * Waliduje dane formularza zgłoszenia i przekazuje poprawne zgłoszenie do API.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     fun submit(eventId: Long) {
         val current = state.value
         if (current.loadingCategories || current.submitting || current.submitted) return
@@ -75,10 +88,12 @@ class ReportCreateViewModel @Inject constructor(
         }
     }
 
+    /** Czyści sygnał przyjęcia zgłoszenia po obsłużeniu go przez ekran. */
     fun consumeSubmitted() {
         _state.update { it.copy(submitted = false) }
     }
 
+    /** Pobiera kategorie używane przez formularz lub filtry bieżącego widoku. */
     fun loadCategories() {
         val current = state.value
         if (current.loadingCategories || current.submitting) return

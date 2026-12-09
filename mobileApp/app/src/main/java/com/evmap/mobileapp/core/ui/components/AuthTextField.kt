@@ -11,6 +11,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
+/**
+ * Wyświetla pole formularza uwierzytelniania wraz z informacją o błędzie.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun AuthTextField(
     value: String,

@@ -12,10 +12,22 @@ import java.math.BigDecimal
 import java.sql.Timestamp
 import java.time.OffsetDateTime
 
+/** Buduje zapytania odczytu i mapuje odpowiedzi dotyczące znaczników, geometrii i klastrów. */
 @Repository
 class MapReadRepository(
     private val dsl: DSLContext,
 ) {
+    /**
+     * Wyszukuje wydarzenia w promieniu od wskazanego punktu, obliczając odległość od pełnej geometrii miejsca.
+     *
+     * @param lat szerokość geograficzna w stopniach.
+     * @param lng długość geograficzna w stopniach.
+     * @param radiusMeters promień wyszukiwania w metrach.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     fun findNearby(
         lat: Double,
         lng: Double,
@@ -60,6 +72,18 @@ class MapReadRepository(
         return toViewItems(dsl.fetch(sql, *(selectBindings + conditionBindings + limit).toTypedArray()))
     }
 
+    /**
+     * Pobiera wydarzenia przecinające prostokąt widocznej mapy.
+     *
+     * @param minLat południowa granica szerokości geograficznej w stopniach.
+     * @param minLng zachodnia granica długości geograficznej w stopniach.
+     * @param maxLat północna granica szerokości geograficznej w stopniach.
+     * @param maxLng wschodnia granica długości geograficznej w stopniach.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     fun findBounds(
         minLat: Double,
         minLng: Double,
@@ -88,6 +112,20 @@ class MapReadRepository(
         return toViewItems(dsl.fetch(sql, *(bindings + limit).toTypedArray()))
     }
 
+    /**
+     * Wyszukuje dane mapy według tekstu i przekazanych filtrów odległości, kategorii oraz ocen.
+     *
+     * @param query tekst wyszukiwania.
+     * @param lat szerokość geograficzna w stopniach.
+     * @param lng długość geograficzna w stopniach.
+     * @param distanceKm ograniczenie odległości w kilometrach.
+     * @param ratingFrom dolna granica ocen uwzględnianych w wynikach, jeśli podano.
+     * @param ratingTo górna granica ocen uwzględnianych w wynikach, jeśli podano.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     fun search(
         query: String,
         lat: Double?,
@@ -145,11 +183,11 @@ class MapReadRepository(
         }
 
         if (ratingFrom != null) {
-            havings += "COALESCE(AVG(r.rating), 0) >= ?"
+            havings += "COALESCE(r.rating_avg, 0) >= ?"
             havingBindings += BigDecimal.valueOf(ratingFrom)
         }
         if (ratingTo != null) {
-            havings += "COALESCE(AVG(r.rating), 0) <= ?"
+            havings += "COALESCE(r.rating_avg, 0) <= ?"
             havingBindings += BigDecimal.valueOf(ratingTo)
         }
 
@@ -166,6 +204,18 @@ class MapReadRepository(
         )
     }
 
+    /**
+     * Grupuje przestrzennie wydarzenia dla wskazanych granic i zbliżenia.
+     *
+     * @param minLat południowa granica szerokości geograficznej w stopniach.
+     * @param minLng zachodnia granica długości geograficznej w stopniach.
+     * @param maxLat północna granica szerokości geograficznej w stopniach.
+     * @param maxLng wschodnia granica długości geograficznej w stopniach.
+     * @param zoom poziom zbliżenia mapy.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     fun findClusters(
         minLat: Double,
         minLng: Double,
@@ -213,6 +263,11 @@ class MapReadRepository(
         }
     }
 
+    /**
+     * Odczytuje podgląd wydarzenia wraz z geometrią, okładką, kategoriami i statystykami.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     fun findDetails(eventId: Long): ViewMapEventDetails {
         val record = dsl.fetchOne(
             """
@@ -283,6 +338,7 @@ class MapReadRepository(
         )
     }
 
+    /** Buduje kolekcję GeoJSON z pozycji zwróconych przez mapę. */
     fun toGeoJson(items: List<ViewMapEventItem>): Map<String, Any> =
         mapOf(
             "type" to "FeatureCollection",
@@ -308,13 +364,15 @@ class MapReadRepository(
             },
         )
 
+    /** Buduje zapytanie o pozycje mapy ze wspólnymi filtrami, agregacją ocen i limitem. */
     private fun eventItemSql(
         distanceExpression: String,
         conditions: List<String>,
         having: List<String>,
         orderBy: String,
     ): String {
-        val havingSql = if (having.isEmpty()) "" else "HAVING ${having.joinToString("\n   AND ")}"
+        // Aggregate ratings once, without grouping every candidate by its potentially large geometry.
+        val filters = conditions + having
         return """
             SELECT e.id AS event_id,
                    e.name AS event_name,
@@ -324,19 +382,27 @@ class MapReadRepository(
                    ST_X(COALESCE(l.point, ST_PointOnSurface(l.shape))) AS lng,
                    ST_AsGeoJSON(CASE WHEN GeometryType(l.shape)<>'POINT' THEN l.shape END) AS region_geojson,
                    $distanceExpression AS distance_meters,
-                   COALESCE(AVG(r.rating), 0)::double precision AS rating_avg,
-                   COUNT(r.rating)::int AS ratings_count
+                   COALESCE(r.rating_avg, 0)::double precision AS rating_avg,
+                   COALESCE(r.ratings_count, 0)::int AS ratings_count
             FROM event e
             JOIN location l ON l.id = e.location_id
-            LEFT JOIN rating r ON r.event_id = e.id
-            WHERE ${conditions.joinToString("\n  AND ")}
-            GROUP BY e.id, e.name, e.start_at, l.name, l.point, l.region, l.shape
-            $havingSql
+            LEFT JOIN (
+                SELECT event_id, AVG(rating) AS rating_avg, COUNT(*) AS ratings_count
+                FROM rating GROUP BY event_id
+            ) r ON r.event_id = e.id
+            WHERE ${filters.joinToString("\n  AND ")}
             ORDER BY $orderBy
             LIMIT ?
         """.trimIndent()
     }
 
+    /**
+     * Dodaje warunki kategorii, tagów, harmonogramu i aktywności wraz z wartościami wiązań.
+     *
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     private fun addCommonFilters(
         conditions: MutableList<String>,
         bindings: MutableList<Any>,
@@ -378,6 +444,7 @@ class MapReadRepository(
         }
     }
 
+    /** Buduje warunek przecięcia geometrii miejsca z granicami zapytania. */
     private fun boundsCondition(): String =
         """
         (
@@ -387,6 +454,7 @@ class MapReadRepository(
         )
         """.trimIndent()
 
+    /** Dobiera klauzulę kolejności spośród obsługiwanych trybów sortowania. */
     private fun orderBy(sort: String, includeDistance: Boolean, includeRelevance: Boolean): String {
         val relevance = """
             CASE
@@ -405,6 +473,7 @@ class MapReadRepository(
         }
     }
 
+    /** Mapuje wyniki przestrzenne na elementy mapy i dołącza ich kategorie. */
     private fun toViewItems(records: org.jooq.Result<org.jooq.Record>): List<ViewMapEventItem> {
         val eventIds = records.mapNotNull { it.get("event_id", Long::class.java) }
         val categoriesByEventId = findCategoriesByEventIds(eventIds)
@@ -428,6 +497,11 @@ class MapReadRepository(
         }
     }
 
+    /**
+     * Pobiera kategorie dla wskazanych wydarzeń w jednym zapytaniu.
+     *
+     * @param eventIds identyfikatory wydarzeń.
+     */
     private fun findCategoriesByEventIds(eventIds: List<Long>): Map<Long, List<ViewMapCategory>> {
         if (eventIds.isEmpty()) return emptyMap()
 

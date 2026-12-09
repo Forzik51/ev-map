@@ -14,8 +14,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.evmap.mobileapp.R
 
+/** Pozycja dolnego paska nawigacji z trasą, etykietą i ikoną. */
 data class BottomNavItem(val icon: AppSymbol, val label: String, val route: String)
 
+/** Dopasowuje trasę ekranu do pozycji dolnego paska nawigacji. */
 internal fun bottomDestination(route: String?): String = when {
     route == null -> ""
     route.startsWith("profile") || route.startsWith("settings") || route.startsWith("saved") || route.startsWith("follow") -> "profile"
@@ -25,6 +27,12 @@ internal fun bottomDestination(route: String?): String = when {
     else -> "feed"
 }
 
+/**
+ * Rysuje dolny pasek nawigacji z wyróżnieniem bieżącego miejsca docelowego.
+ *
+ * @param onNavigate akcja przejścia do wskazanej trasy.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun AppBottomBar(currentRoute: String?, onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
     val items = listOf(

@@ -4,10 +4,12 @@ import com.evmap.serverapp.features.location.api.dto.ViewLocationCategory
 import org.jooq.DSLContext
 import org.springframework.stereotype.Repository
 
+/** Buduje zapytania odczytu i mapuje odpowiedzi dotyczące lokalizacji i ich kategorii. */
 @Repository
 class LocationReadRepository(
     private val dsl: DSLContext,
 ) {
+    /** Pobiera kategorie używane przy obsłudze miejsc i geometrii wydarzeń. */
     fun findAllCategories(): List<ViewLocationCategory> =
         dsl.fetch(
             """

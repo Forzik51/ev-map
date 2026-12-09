@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Umożliwia wyszukanie miejsca lub wybranie własnego położenia wydarzenia. */
 @Composable
 internal fun EventLocationDialog(state: EventFormState,viewModel: EventFormViewModel,onDismiss: ()->Unit) {
     var selected by remember { mutableStateOf<LocationDto?>(null) }

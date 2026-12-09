@@ -12,11 +12,23 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.time.OffsetDateTime
 
+/** Udostępnia operacje danych przestrzennych wydarzeń przez API HTTP. */
 @RestController
 @RequestMapping("/api/map/events")
 class MapController(
     private val mapQueryService: MapQueryService,
 ) {
+    /**
+     * Pobiera wydarzenia z sąsiedztwa wyrażonego promieniem w metrach.
+     *
+     * @param lat szerokość geograficzna w stopniach.
+     * @param lng długość geograficzna w stopniach.
+     * @param radiusMeters promień wyszukiwania w metrach.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     @GetMapping("/nearby")
     fun nearby(
         @RequestParam lat: Double,
@@ -45,6 +57,18 @@ class MapController(
             limit = limit,
         )
 
+    /**
+     * Pobiera wydarzenia przecinające zadany obszar geograficzny.
+     *
+     * @param minLat południowa granica szerokości geograficznej w stopniach.
+     * @param minLng zachodnia granica długości geograficznej w stopniach.
+     * @param maxLat północna granica szerokości geograficznej w stopniach.
+     * @param maxLng wschodnia granica długości geograficznej w stopniach.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     @GetMapping("/bounds")
     fun bounds(
         @RequestParam minLat: Double,
@@ -75,6 +99,18 @@ class MapController(
             limit = limit,
         )
 
+    /**
+     * Pobiera zagregowane punkty i liczebności wydarzeń w obszarze mapy.
+     *
+     * @param minLat południowa granica szerokości geograficznej w stopniach.
+     * @param minLng zachodnia granica długości geograficznej w stopniach.
+     * @param maxLat północna granica szerokości geograficznej w stopniach.
+     * @param maxLng wschodnia granica długości geograficznej w stopniach.
+     * @param zoom poziom zbliżenia mapy.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     @GetMapping("/clusters")
     fun clusters(
         @RequestParam minLat: Double,
@@ -103,6 +139,18 @@ class MapController(
             tags = tags.orEmpty(),
         )
 
+    /**
+     * Udostępnia wyniki przestrzenne jako kolekcję GeoJSON.
+     *
+     * @param minLat południowa granica szerokości geograficznej w stopniach.
+     * @param minLng zachodnia granica długości geograficznej w stopniach.
+     * @param maxLat północna granica szerokości geograficznej w stopniach.
+     * @param maxLng wschodnia granica długości geograficznej w stopniach.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     @GetMapping("/geojson")
     fun geoJson(
         @RequestParam minLat: Double,
@@ -131,10 +179,29 @@ class MapController(
             limit = limit,
         )
 
+    /**
+     * Odczytuje dane wskazanego zasobu mapy.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     @GetMapping("/{eventId}")
     fun details(@PathVariable eventId: Long): ViewMapEventDetails =
         mapQueryService.findDetails(eventId)
 
+    /**
+     * Wyszukuje dane mapy pasujące do zapytania.
+     *
+     * @param query tekst wyszukiwania.
+     * @param lat szerokość geograficzna w stopniach.
+     * @param lng długość geograficzna w stopniach.
+     * @param distanceKm ograniczenie odległości w kilometrach.
+     * @param ratingFrom dolna granica ocen uwzględnianych w wynikach, jeśli podano.
+     * @param ratingTo górna granica ocen uwzględnianych w wynikach, jeśli podano.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param locationCategoryIds identyfikatory kategorii miejsc używane do filtrowania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     @GetMapping("/search")
     fun search(
         @RequestParam query: String,

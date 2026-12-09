@@ -23,9 +23,16 @@ import feature.auth.ui.SignupScreen
 import java.time.Instant
 import java.time.ZoneId
 
+/** Rejestruje trasy Androida dla uwierzytelniania i odzyskiwania hasła i wiąże je z ekranami. */
 object AuthFeature : FeatureEntry {
     override val route = "auth/login"
 
+    /**
+     * Dodaje miejsca docelowe modułu do przekazanego grafu nawigacji.
+     *
+     * @param onNavigateToRoute akcja otwarcia trasy przekazanej przez moduł.
+     * @param onNavigateUp akcja powrotu w grafie nawigacji.
+     */
     @OptIn(ExperimentalMaterial3Api::class)
     override fun registerGraph(
         navGraphBuilder: NavGraphBuilder,
@@ -88,7 +95,9 @@ object AuthFeature : FeatureEntry {
             var showPassword by remember { mutableStateOf(false) }
             var showDatePicker by remember { mutableStateOf(false) }
             val datePickerState = androidx.compose.material3.rememberDatePickerState(selectableDates=object: androidx.compose.material3.SelectableDates {
+                /** Sprawdza, czy wybór daty urodzenia nie wykracza w przyszłość. */
                 override fun isSelectableDate(utcTimeMillis: Long)=Instant.ofEpochMilli(utcTimeMillis).atZone(java.time.ZoneOffset.UTC).toLocalDate()<=java.time.LocalDate.now()
+                /** Sprawdza, czy wskazany rok może zostać wybrany jako rok urodzenia. */
                 override fun isSelectableYear(year: Int)=year<=java.time.LocalDate.now().year
             })
 

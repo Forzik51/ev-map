@@ -34,10 +34,35 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
+/** Sprawdza interakcje i stan komponentów w motywie wieczornym. */
 @RunWith(AndroidJUnit4::class)
 class EveningUiTest {
     @get:Rule val compose = createComposeRule()
 
+    /** Sprawdza wymaganie potwierdzenia przed ukryciem zaznaczonych rozmów. */
+    @Test fun hideChatsRequiresConfirmation() {
+        var hides = 0
+        compose.setContent {
+            AppTheme {
+                feature.chat.ui.ChatsScreen(
+                    ui = com.evmap.mobileapp.core.ui.model.ChatsUiState(
+                        items = listOf(core.ui.model.ChatUi("1", "Fixture conversation")),
+                        isSelecting = true, selection = setOf("1")),
+                    onOpenChat = {}, onEnterSelectMode = {}, onToggleSelect = {},
+                    onHideSelected = { hides++ }, onExitSelectMode = {}, currentRoute = "chats", onNavigate = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Hide selected").performClick()
+        compose.runOnIdle { assertEquals(0, hides) }
+        compose.onNodeWithText("Cancel").performClick()
+        compose.runOnIdle { assertEquals(0, hides) }
+        compose.onNodeWithText("Hide selected").performClick()
+        compose.onNodeWithText("Hide chats").performClick()
+        compose.runOnIdle { assertEquals(1, hides) }
+    }
+
+    /** Sprawdza, że zakładka otwiera zapis na listę bez wejścia w szczegóły wydarzenia. */
     @Test fun bookmarkOpensSaveWithoutOpeningEvent() {
         var opens = 0
         var saves = 0
@@ -59,6 +84,7 @@ class EveningUiTest {
         savePreview("feed")
     }
 
+    /** Sprawdza, że nieaktywna kategoria nie zmienia zaznaczenia. */
     @Test fun disabledCategoryCannotChangeSelection() {
         var clicks = 0
         compose.setContent {
@@ -74,6 +100,7 @@ class EveningUiTest {
         compose.runOnIdle { assertEquals(0, clicks) }
     }
 
+    /** Sprawdza przejścia z profilu do edycji i zapisanych list. */
     @Test fun profileActionsOpenEditorAndSavedLists() {
         var route = ""
         val event = EventUi("sample", "Open-Air Jazz", "Warsaw · Łazienki Park", "Sat, 12 Dec · 19:00",
@@ -97,6 +124,7 @@ class EveningUiTest {
         savePreview("profile")
     }
 
+    /** Sprawdza dostępność wysyłania tekstu lub nagrywania głosu zależnie od treści pola wiadomości. */
     @Test fun chatComposerUsesSendAndVoiceActionsForTheirRespectiveInputStates() {
         val input = mutableStateOf("Great, see you there!")
         var sends = 0
@@ -122,6 +150,7 @@ class EveningUiTest {
         savePreview("chat")
     }
 
+    /** Zapisuje obraz bieżącego komponentu Compose jako wynik wizualny testu. */
     @OptIn(ExperimentalTestApi::class)
     private fun savePreview(name: String) {
         compose.waitForIdle()

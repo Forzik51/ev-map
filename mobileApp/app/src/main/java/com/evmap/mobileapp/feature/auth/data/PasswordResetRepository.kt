@@ -14,15 +14,41 @@ import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
 
+/** Kontrakt klienta dla żądania kodu, weryfikacji i ustawienia nowego hasła. */
 interface PasswordResetGateway {
+    /**
+     * Rozpoczyna odzyskiwanie hasła przez żądanie przesłania kodu.
+     *
+     * @param email adres poczty elektronicznej konta.
+     */
     suspend fun requestCode(email: String): Result<ForgotPasswordResponse>
+    /**
+     * Sprawdza kod odzyskiwania i pobiera uprawnienie do ustawienia nowego hasła.
+     *
+     * @param requestId identyfikator żądania weryfikacji.
+     * @param code kod weryfikacyjny przekazany przez użytkownika.
+     */
     suspend fun verifyCode(requestId: String, code: String): Result<VerifyPasswordCodeResponse>
+    /** Przesyła token odzyskiwania i nowe hasło do zmiany po stronie serwera. */
     suspend fun resetPassword(token: String, password: String): Result<Unit>
 }
 
+/**
+ * Treść błędu API odzyskiwania, obejmująca kod i wskazówki do ponowienia.
+ *
+ * @property code kod weryfikacyjny przekazany przez użytkownika.
+ * @property retryAfterSeconds minimalny czas oczekiwania na następne żądanie w sekundach.
+ */
 data class PasswordResetApiError(val code: String? = null, val message: String? = null, val retryAfterSeconds: Long? = null)
+/**
+ * Przenosi zmapowaną przyczynę niepowodzenia odzyskiwania do modelu widoku.
+ *
+ * @property code kod weryfikacyjny przekazany przez użytkownika.
+ * @property retryAfterSeconds minimalny czas oczekiwania na następne żądanie w sekundach.
+ */
 class PasswordResetFailure(val code: String?, val retryAfterSeconds: Long?, message: String) : RuntimeException(message)
 
+/** Łączy klienta z API w zakresie uwierzytelniania i odzyskiwania hasła. */
 @Singleton
 class PasswordResetRepository @Inject constructor(
     // Recovery must work even when a previously stored access token is expired or revoked.
@@ -32,14 +58,27 @@ class PasswordResetRepository @Inject constructor(
 ) : PasswordResetGateway {
     private val errorAdapter = moshi.adapter(PasswordResetApiError::class.java)
 
+    /**
+     * Rozpoczyna odzyskiwanie hasła przez żądanie przesłania kodu.
+     *
+     * @param email adres poczty elektronicznej konta.
+     */
     override suspend fun requestCode(email: String) = call { api.forgotPassword(ForgotPasswordRequest(email)) }
+    /**
+     * Sprawdza kod odzyskiwania i pobiera uprawnienie do ustawienia nowego hasła.
+     *
+     * @param requestId identyfikator żądania weryfikacji.
+     * @param code kod weryfikacyjny przekazany przez użytkownika.
+     */
     override suspend fun verifyCode(requestId: String, code: String) =
         call { api.verifyPasswordCode(VerifyPasswordCodeRequest(requestId, code)) }
+    /** Przesyła token odzyskiwania i nowe hasło do zmiany po stronie serwera. */
     override suspend fun resetPassword(token: String, password: String) = call {
         api.resetPassword(ResetPasswordRequest(token, password))
         tokenStore.clear()
     }
 
+    /** Wykonuje żądanie sesji i zwraca wynik operacji do warstwy wywołującej. */
     private suspend fun <T> call(block: suspend () -> T): Result<T> = try {
         Result.success(block())
     } catch (ex: CancellationException) {
@@ -57,9 +96,11 @@ class PasswordResetRepository @Inject constructor(
     }
 }
 
+/** Wiąże implementację repozytorium z kontraktem odzyskiwania w grafie zależności. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class PasswordResetModule {
+    /** Udostępnia repozytorium jako implementację kontraktu odzyskiwania hasła. */
     @Binds
     abstract fun gateway(repository: PasswordResetRepository): PasswordResetGateway
 }

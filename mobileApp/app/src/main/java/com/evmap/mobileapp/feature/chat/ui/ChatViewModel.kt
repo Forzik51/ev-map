@@ -37,6 +37,7 @@ import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 
+/** Stan listy czatów i aktywnej rozmowy, w tym odczyt, multimedia oraz łączność. */
 data class ChatUiState(
     val chats: ChatsUiState = ChatsUiState(),
     val conversation: ConversationUi = ConversationUi(),
@@ -57,6 +58,7 @@ data class ChatUiState(
     val error: String? = null,
 )
 
+/** Synchronizuje historię rozmowy, połączenie na żywo, wysyłanie i widoczność czatów. */
 @HiltViewModel
 class ChatViewModel @Inject constructor(
     private val repository: ChatRepository,
@@ -89,6 +91,7 @@ class ChatViewModel @Inject constructor(
     private var playbackFile: File? = null
     private var playbackJob: Job? = null
 
+    /** Pobiera rozmowy i zastępuje dane listy po pomyślnej odpowiedzi. */
     fun loadChats() = viewModelScope.launch {
         _state.update { it.copy(loading = true, error = null) }
         repository.chats().onSuccess { chats ->
@@ -96,6 +99,7 @@ class ChatViewModel @Inject constructor(
         }.onFailure { error -> _state.update { it.copy(loading = false, error = error.chatMessage()) } }
     }
 
+    /** Wznawia historię, strumień zdarzeń i synchronizację odczytu rozmowy. */
     fun resumeConversation() {
         val id = chatId ?: return
         if (connectionJob?.isActive == true) return
@@ -137,12 +141,14 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Anuluje bieżącą próbę i uruchamia ponowną synchronizację rozmowy. */
     fun retryConnection() {
         connectionJob?.cancel()
         connectionJob = null
         resumeConversation()
     }
 
+    /** Wstrzymuje synchronizację rozmowy i zwalnia związane z nią zasoby. */
     fun pauseConversation() {
         stopTyping()
         connectionJob?.cancel()
@@ -155,6 +161,7 @@ class ChatViewModel @Inject constructor(
         _state.update { it.copy(connected = false) }
     }
 
+    /** Pobiera najnowszy fragment rozmowy i ustawia kursor synchronizacji. */
     private suspend fun loadLatest(id: Long, reset: Boolean = false) {
         val latest = repository.messages(id).getOrThrow()
         if (reset) messages.clear()
@@ -164,6 +171,7 @@ class ChatViewModel @Inject constructor(
         _state.update { it.copy(loading = false, hasOlder = latest.size == ChatRepository.PAGE_SIZE) }
     }
 
+    /** Pobiera wiadomości nowsze od ostatniego zsynchronizowanego kursora, aby uzupełnić przerwę w połączeniu. */
     private suspend fun catchUp(id: Long) {
         var anchor = syncCursor
         if (anchor == null) {
@@ -184,6 +192,7 @@ class ChatViewModel @Inject constructor(
         } while (page.size == ChatRepository.PAGE_SIZE)
     }
 
+    /** Wczytuje wcześniejsze wiadomości przy przewijaniu historii. */
     fun loadOlder() {
         val id = chatId ?: return
         val first = messages.values.minWithOrNull(messageOrder)?.id ?: return
@@ -199,6 +208,7 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Aktualizuje pole wiadomości i sygnalizuje stan pisania rozmówcy. */
     fun updateInput(value: String) {
         _state.update { it.copy(conversation = it.conversation.copy(input = value)) }
         if (value.isBlank()) {
@@ -219,12 +229,14 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Kończy sygnalizowanie pisania w rozmowie. */
     private fun stopTyping() {
         typingStop?.cancel()
         if (lastTyping != null) typing.tryEmit(false)
         lastTyping = null
     }
 
+    /** Aktualizuje informację o pisaniu rozmówcy i termin jej wygaśnięcia. */
     private fun updatePeerTyping(event: ChatTypingDto) {
         typingExpiry.remove(event.userId)?.cancel()
         if (event.typing) {
@@ -239,6 +251,7 @@ class ChatViewModel @Inject constructor(
         _state.update { it.copy(typingNames = peersTyping.values.toList()) }
     }
 
+    /** Usuwa informację o pisaniu rozmówcy i anuluje jej odliczanie. */
     private fun clearPeerTyping() {
         typingExpiry.values.forEach(Job::cancel)
         typingExpiry.clear()
@@ -246,6 +259,11 @@ class ChatViewModel @Inject constructor(
         _state.update { it.copy(typingNames = emptyList()) }
     }
 
+    /**
+     * Aktualizuje docelowy kursor odczytu dla widocznych wiadomości przychodzących.
+     *
+     * @param messageId identyfikator wiadomości.
+     */
     fun visibleIncoming(messageId: Long) {
         val own = repository.currentUserId() ?: return
         val candidate = messages[messageId]?.takeUnless { it.senderId == own } ?: return
@@ -255,6 +273,7 @@ class ChatViewModel @Inject constructor(
         flushRead()
     }
 
+    /** Przekazuje najnowszy oczekujący kursor odczytu do serwera. */
     private fun flushRead() {
         val id = chatId ?: return
         val own = repository.currentUserId() ?: return
@@ -275,6 +294,7 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Aktualizuje stan odczytu wiadomości według otrzymanego potwierdzenia. */
     private fun updateReceipt(event: ChatReadDto) {
         val previous = readStates[event.userId]
         if (previous == null || previous.position() < event.position()) {
@@ -283,11 +303,13 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Scalając historię z nowymi wpisami, porządkuje i deduplikuje wiadomości. */
     private fun merge(page: List<MessageDto>) {
         page.forEach { messages[it.id] = it }
         renderMessages()
     }
 
+    /** Przekształca zsynchronizowaną historię w stan widoczny na ekranie rozmowy. */
     private fun renderMessages() {
         val ownId = repository.currentUserId()
         val peers = members.filter { it != ownId }
@@ -298,6 +320,7 @@ class ChatViewModel @Inject constructor(
         _state.update { it.copy(conversation = it.conversation.copy(messages = displayed)) }
     }
 
+    /** Wysyła przygotowaną wiadomość lub załącznik i aktualizuje stan operacji w historii rozmowy. */
     fun send() {
         val id = chatId ?: return
         val snapshot = state.value
@@ -338,6 +361,7 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Przygotowuje wskazany plik i ustawia go jako załącznik tworzonej wiadomości. */
     fun chooseAttachment(uri: Uri, kind: ChatMediaKind) {
         if (state.value.sending || state.value.preparingMedia) return
         _state.update { it.copy(preparingMedia = true, error = null) }
@@ -354,12 +378,14 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Odrzuca przygotowany załącznik bieżącej wiadomości. */
     fun discardAttachment() {
         if (state.value.sending) return
         state.value.draft?.file?.delete()
         _state.update { it.copy(draft = null, sendFailed = false, error = null) }
     }
 
+    /** Rozpoczyna nagrywanie wiadomości głosowej do pliku tymczasowego. */
     fun startRecording() {
         if (recording != null || state.value.sending || state.value.preparingMedia) return
         try {
@@ -378,6 +404,7 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Kończy nagrywanie i przygotowuje plik głosowy do wysłania. */
     fun stopRecording() {
         val active = detachRecording() ?: return
         try {
@@ -389,8 +416,10 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Przerywa nagrywanie i odrzuca jego niezapisaną zawartość. */
     fun cancelRecording() { detachRecording()?.cancel() }
 
+    /** Odłącza uchwyt aktywnego nagrania od stanu rozmowy. */
     private fun detachRecording(): ChatRecording? {
         val active = recording ?: return null
         recording = null
@@ -399,6 +428,7 @@ class ChatViewModel @Inject constructor(
         return active
     }
 
+    /** Uruchamia lub zatrzymuje odtwarzanie nagrania w rozmowie. */
     fun toggleVoice(attachment: ChatAttachmentDto) {
         val id = chatId ?: return
         val wasPlaying = state.value.playingId == attachment.id
@@ -429,6 +459,7 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Przerywa odtwarzanie nagrania i zwalnia odtwarzacz. */
     private fun stopPlayback() {
         playbackJob?.cancel()
         player?.release()
@@ -438,6 +469,7 @@ class ChatViewModel @Inject constructor(
         _state.update { it.copy(playingId = null) }
     }
 
+    /** Pobiera załącznik rozmowy, zapisuje go lokalnie i przekazuje stan operacji do ekranu. */
     fun download(attachmentId: Long, destination: Uri) {
         val id = chatId ?: return
         viewModelScope.launch {
@@ -451,10 +483,14 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Przekazuje komunikat błędu do bieżącego stanu ekranu. */
     fun showError(message: String) { _state.update { it.copy(error = message) } }
 
+    /** Włącza wybór rozmów przeznaczonych do ukrycia. */
     fun enterSelectMode() { _state.update { it.copy(chats = it.chats.copy(isSelecting = true)) } }
+    /** Kończy wybór rozmów i czyści zaznaczenie. */
     fun exitSelectMode() { _state.update { it.copy(chats = it.chats.copy(isSelecting = false, selection = emptySet())) } }
+    /** Dodaje albo usuwa rozmowę z zaznaczenia do ukrycia. */
     fun toggleSelect(id: String) {
         _state.update { state ->
             val selection = state.chats.selection
@@ -462,16 +498,18 @@ class ChatViewModel @Inject constructor(
         }
     }
 
-    fun deleteSelected() = viewModelScope.launch {
+    /** Ukrywa zaznaczone rozmowy dla aktualnego użytkownika i odświeża ich listę. */
+    fun hideSelected() = viewModelScope.launch {
         val deleted = mutableSetOf<String>()
         for (id in state.value.chats.selection) {
             val number = id.toLongOrNull() ?: continue
-            repository.delete(number).onSuccess { deleted += id }.onFailure { showError(it.chatMessage()) }
+            repository.hide(number).onSuccess { deleted += id }.onFailure { showError(it.chatMessage()) }
         }
         _state.update { it.copy(chats = it.chats.copy(items = it.chats.items.filterNot { row -> row.id in deleted })) }
         exitSelectMode()
     }
 
+    /** Zwalnia zasoby utrzymywane przez model widoku po zakończeniu jego cyklu życia. */
     override fun onCleared() {
         pauseConversation()
         state.value.draft?.file?.delete()
@@ -481,13 +519,18 @@ class ChatViewModel @Inject constructor(
 
 private val messageOrder = compareBy<MessageDto>({ Instant.parse(it.sentAt) }, { it.id })
 
+/** Pozycja wiadomości w chronologicznym porządku z rozstrzyganiem remisów po identyfikatorze. */
 private data class MessagePosition(val time: Instant, val id: Long) : Comparable<MessagePosition> {
+    /** Porządkuje pozycje wiadomości według czasu, a przy remisie według identyfikatora. */
     override fun compareTo(other: MessagePosition): Int = compareValuesBy(this, other, { it.time }, { it.id })
 }
 
+/** Wyprowadza pozycję wiadomości używaną do porównania kursorów. */
 private fun ChatReadDto.position() = MessagePosition(Instant.parse(lastReadSentAt), lastReadMessageId)
+/** Sprawdza, czy stan odczytu obejmuje wskazaną pozycję wiadomości. */
 private fun ChatReadDto.covers(message: MessageDto) = position() >= MessagePosition(Instant.parse(message.sentAt), message.id)
 
+/** Przekształca wyjątek związany z rozmową na komunikat dla użytkownika. */
 internal fun Throwable.chatMessage(): String = when (this) {
     is HttpException -> when (code()) {
         401 -> "Sign in again to continue."

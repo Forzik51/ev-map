@@ -32,6 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import core.designsystem.Spacing
 
+/**
+ * Wyświetla formularz zgłoszenia wydarzenia z kategorią i opisem.
+ *
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportCreateScreen(

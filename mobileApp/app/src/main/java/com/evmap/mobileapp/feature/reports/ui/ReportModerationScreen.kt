@@ -43,6 +43,12 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
+/**
+ * Prezentuje szczegóły zgłoszenia, historię i formularz decyzji.
+ *
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ * @param onOpenEvent akcja otwarcia szczegółów wskazanego wydarzenia.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ReportModerationScreen(
@@ -190,6 +196,7 @@ fun ReportModerationScreen(
     }
 }
 
+/** Przedstawia rozstrzygnięcie zgłoszenia i jego uzasadnienie. */
 @Composable
 private fun DecisionCard(decision: ReportDecisionDto) {
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -204,6 +211,7 @@ private fun DecisionCard(decision: ReportDecisionDto) {
     }
 }
 
+/** Formatuje czas decyzji moderatora na potrzeby widoku zgłoszenia. */
 private fun formatDecisionTime(value: String): String =
     runCatching {
         OffsetDateTime.parse(value)

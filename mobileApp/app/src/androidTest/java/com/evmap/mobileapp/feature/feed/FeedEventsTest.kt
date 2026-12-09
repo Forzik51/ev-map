@@ -30,10 +30,12 @@ import org.junit.runner.RunWith
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
+/** Grupuje scenariusze testowe dotyczące strumienia wydarzeń. */
 @RunWith(AndroidJUnit4::class)
 class FeedEventsTest {
     @get:Rule val compose = createComposeRule()
 
+    /** Sprawdza ponowienie po błędzie pierwszego załadowania i prezentację pustego strumienia. */
     @Test
     fun firstLoadErrorCanBeRetriedToAnEmptyFeed() {
         val attempts = AtomicInteger()
@@ -50,6 +52,7 @@ class FeedEventsTest {
         awaitText("No events yet")
     }
 
+    /** Sprawdza zachowanie kart po błędach doczytania lub odświeżenia oraz możliwość ponowienia. */
     @Test
     fun appendAndRefreshErrorsKeepCardsAndCanBeRetried() {
         val firstPageLoads = AtomicInteger()
@@ -92,6 +95,7 @@ class FeedEventsTest {
         awaitText(4.45.displayRating())
     }
 
+    /** Ustawia treść strumienia wykorzystywaną w scenariuszu UI. */
     private fun showFeed(feed: Flow<PagingData<EventDto>>) {
         val items = feed.map { page -> page.map(EventDto::toFeedItemUi) }
         compose.setContent {
@@ -101,6 +105,7 @@ class FeedEventsTest {
         }
     }
 
+    /** Czeka na pojawienie się oczekiwanego tekstu w drzewie semantycznym UI. */
     private fun awaitText(text: String) {
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()

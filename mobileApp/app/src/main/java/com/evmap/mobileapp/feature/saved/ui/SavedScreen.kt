@@ -32,6 +32,13 @@ import core.ui.components.AppBottomBar
 import core.ui.components.AppIcon
 import core.ui.components.AppSymbol
 
+/**
+ * Pokazuje prywatne listy i udostępnia akcję utworzenia kolejnej.
+ *
+ * @param onRetry akcja ponowienia nieudanego pobrania.
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ * @param onNavigate akcja przejścia do wskazanej trasy.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SavedScreen(
@@ -66,11 +73,21 @@ fun SavedScreen(
     }
 }
 
+/**
+ * Wyświetla przycisk powrotu na ekranie zapisanych list.
+ *
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ */
 @Composable
 internal fun SavedBackButton(onBack: () -> Unit) {
     IconButton(onClick = onBack) { AppIcon(AppSymbol.Back, stringResource(R.string.form_back_b52b36)) }
 }
 
+/**
+ * Przedstawia postęp pobierania, pustą listę lub błąd z możliwością ponowienia.
+ *
+ * @param onRetry akcja ponowienia nieudanego pobrania.
+ */
 @Composable
 internal fun SavedListStatus(state: SavedUiState, emptyMessage: String?, onRetry: () -> Unit) {
     val loadError = state.loadError
@@ -92,4 +109,5 @@ internal fun SavedListStatus(state: SavedUiState, emptyMessage: String?, onRetry
     }
 }
 
+/** Formatuje liczbę wydarzeń prezentowaną przy prywatnej liście. */
 internal fun eventCountLabel(count: Int) = if (count == 1) "1 event" else "$count events"

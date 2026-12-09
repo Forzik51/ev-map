@@ -8,6 +8,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
+/**
+ * Wyświetla przycisk akcji z ikoną i opisem na potrzeby dostępności.
+ *
+ * @param contentDescription opis elementu dla usług dostępności.
+ * @param onClick akcja wykonywana po naciśnięciu elementu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun ActionIconButton(
     icon: ImageVector,

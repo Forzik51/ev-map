@@ -25,12 +25,14 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 import org.springframework.security.web.SecurityFilterChain
 import javax.crypto.spec.SecretKeySpec
 
+/** Konfiguruje reguły dostępu HTTP, haszowanie haseł i uwierzytelnianie JWT. */
 @Configuration
 class SecurityConfig(
     @Value("\${app.security.jwt.secret}") private val jwtSecret: String,
     @Value("\${app.security.jwt.issuer:evmap}") private val issuer: String,
     private val authVersionValidator: AuthVersionValidator,
 ) {
+    /** Definiuje reguły dostępu i kolejność filtrów zabezpieczeń HTTP. */
     @Bean
     fun filterChain(http: HttpSecurity): SecurityFilterChain {
         http.csrf { it.disable() }
@@ -51,15 +53,18 @@ class SecurityConfig(
         return http.build()
     }
 
+    /** Udostępnia mechanizm haszowania i porównywania haseł kont. */
     @Bean
     fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
 
+    /** Tworzy komponent podpisujący tokeny JWT. */
     @Bean
     fun jwtEncoder(): JwtEncoder {
         val key = SecretKeySpec(jwtSecret.toByteArray(Charsets.UTF_8), "HmacSHA256")
         return NimbusJwtEncoder(ImmutableSecret(key))
     }
 
+    /** Tworzy dekoder weryfikujący podpis i ważność tokenów dostępu. */
     @Bean
     fun jwtDecoder(): JwtDecoder {
         val key = SecretKeySpec(jwtSecret.toByteArray(Charsets.UTF_8), "HmacSHA256")
@@ -69,6 +74,7 @@ class SecurityConfig(
             .also { it.setJwtValidator(DelegatingOAuth2TokenValidator(JwtValidators.createDefaultWithIssuer(issuer), authVersionValidator)) }
     }
 
+    /** Konfiguruje zamianę roli zapisanej w JWT na uprawnienia Spring Security. */
     private fun jwtAuthenticationConverter(): Converter<Jwt, out AbstractAuthenticationToken> {
         val authoritiesConverter = JwtGrantedAuthoritiesConverter()
         authoritiesConverter.setAuthoritiesClaimName("role")

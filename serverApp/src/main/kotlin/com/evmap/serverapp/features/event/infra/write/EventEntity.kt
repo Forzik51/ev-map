@@ -7,6 +7,13 @@ import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
 
+/**
+ * Encja JPA odwzorowująca podstawowe dane w tabeli wydarzeń.
+ *
+ * @property locationId identyfikator miejsca.
+ * @property userId identyfikator konta użytkownika.
+ * @property timeZone identyfikator strefy czasowej harmonogramu.
+ */
 @Entity
 @Table(name = "event")
 class EventEntity(

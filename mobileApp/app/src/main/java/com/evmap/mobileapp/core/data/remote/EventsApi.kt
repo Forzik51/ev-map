@@ -20,13 +20,20 @@ import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
+/** Kontrakt Retrofit określający żądania HTTP dla aplikacji. */
 interface EventsApi {
+    /** Pobiera wydarzenia dla wskazanego użytkownika, katalogu lub listy. */
     @GET("api/events")
     suspend fun getEvents(
         @Query("page") page: Int,
         @Query("size") size: Int = 20,
     ): PageResponse<EventDto>
 
+    /**
+     * Pobiera stronę wydarzeń wskazanego użytkownika.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @GET("api/users/{userId}/events")
     suspend fun getUserEvents(
         @Path("userId") userId: Long,
@@ -34,6 +41,12 @@ interface EventsApi {
         @Query("size") size: Int,
     ): PageResponse<EventDto>
 
+    /**
+     * Pobiera stronę strumienia wydarzeń dla zalogowanego użytkownika.
+     *
+     * @param lat szerokość geograficzna w stopniach.
+     * @param lng długość geograficzna w stopniach.
+     */
     @GET("api/events/feed")
     suspend fun getFeed(
         @Query("lat") lat: Double? = null,
@@ -42,30 +55,36 @@ interface EventsApi {
         @Query("size") size: Int = 20,
     ): PageResponse<EventDto>
 
+    /** Pobiera szczegóły wskazanego wydarzenia z API. */
     @GET("api/events/{id}")
     suspend fun getEvent(
         @Path("id") id: Long,
     ): EventDto
 
+    /** Pobiera kategorie używane przy obsłudze aplikacji. */
     @GET("api/events/categories")
     suspend fun getCategories(): List<EventCategoryDto>
 
+    /** Wysyła dane formularza w celu utworzenia wydarzenia. */
     @POST("api/events")
     suspend fun createEvent(
         @Body request: CreateEventRequest,
     ): Long
 
+    /** Przesyła zmienione dane wskazanego wydarzenia. */
     @PATCH("api/events/{id}")
     suspend fun updateEvent(
         @Path("id") id: Long,
         @Body request: CreateEventRequest,
     ): Response<Unit>
 
+    /** Usuwa wskazane wydarzenie. */
     @DELETE("api/events/{id}")
     suspend fun deleteEvent(
         @Path("id") id: Long,
     ): Response<Unit>
 
+    /** Pobiera stronicowane komentarze wskazanego wydarzenia. */
     @GET("api/events/{id}/comments")
     suspend fun getComments(
         @Path("id") id: Long,
@@ -73,12 +92,14 @@ interface EventsApi {
         @Query("size") size: Int = 20,
     ): PageResponse<EventCommentDto>
 
+    /** Zapisuje komentarz powiązany z wydarzeniem i jego autorem. */
     @POST("api/events/{id}/comments")
     suspend fun addComment(
         @Path("id") id: Long,
         @Query("comment") comment: String,
     ): Response<Unit>
 
+    /** Pobiera stronę ocen wskazanego wydarzenia. */
     @GET("api/events/{id}/reactions")
     suspend fun getReactions(
         @Path("id") id: Long,
@@ -86,27 +107,41 @@ interface EventsApi {
         @Query("size") size: Int = 20,
     ): PageResponse<EventReactionDto>
 
+    /** Zapisuje lub aktualizuje ocenę wydarzenia użytkownika. */
     @POST("api/events/{id}/reactions")
     suspend fun addReaction(
         @Path("id") id: Long,
         @Query("reaction") reaction: String,
     ): Response<Unit>
 
+    /** Rejestruje udostępnienie wydarzenia bieżącego użytkownika. */
     @POST("api/events/{id}/shares")
     suspend fun shareEvent(
         @Path("id") id: Long,
     ): Response<Unit>
 
+    /** Wysyła żądanie cofnięcia udostępnienia wydarzenia. */
     @DELETE("api/events/{id}/shares")
     suspend fun unshareEvent(
         @Path("id") id: Long,
     ): Response<Unit>
 
+    /**
+     * Pobiera uporządkowaną galerię wskazanego wydarzenia.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     @GET("api/events/{eventId}/photos")
     suspend fun getPhotos(
         @Path("eventId") eventId: Long,
     ): List<EventPhotoDto>
 
+    /**
+     * Wysyła zdjęcie wydarzenia lub profilu w postaci żądania wieloczęściowego.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param uploadId identyfikator przesłania przydatny do rozpoznania ponowienia.
+     */
     @Multipart
     @POST("api/events/{eventId}/photos")
     suspend fun uploadPhoto(
@@ -115,9 +150,20 @@ interface EventsApi {
         @Part file: MultipartBody.Part,
     ): EventPhotoDto
 
+    /**
+     * Zapisuje kolejność galerii zdjęć wydarzenia.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     @PUT("api/events/{eventId}/photos/order")
     suspend fun orderPhotos(@Path("eventId") eventId: Long, @Body ids: List<Long>): Response<Unit>
 
+    /**
+     * Usuwa wskazane zdjęcie z zasobu.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param photoId identyfikator zdjęcia.
+     */
     @DELETE("api/events/{eventId}/photos/{photoId}")
     suspend fun deletePhoto(
         @Path("eventId") eventId: Long,

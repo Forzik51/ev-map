@@ -18,10 +18,24 @@ import java.time.Duration
 import java.security.MessageDigest
 import java.util.UUID
 
+/**
+ * Odpowiedź opisująca zapisane miejsce lub wynik geokodowania.
+ *
+ * @property candidateId identyfikator kandydata z wyszukiwania miejsc.
+ * @property lat szerokość geograficzna w stopniach.
+ * @property lng długość geograficzna w stopniach.
+ */
 data class LocationView(val id: Long? = null, val candidateId: UUID? = null, val name: String, val address: String? = null, val kind: String = "PLACE", val geometry: String, val lat: Double, val lng: Double)
+/** Opis nowego miejsca z kategorią i geometrią. */
 data class CreateLocationRequest(val name: String, val kind: String = "POINT", val geometry: String, val address: String? = null)
+/**
+ * Identyfikator kandydata, którego użytkownik potwierdził jako miejsce wydarzenia.
+ *
+ * @property candidateId identyfikator kandydata z wyszukiwania miejsc.
+ */
 data class ResolveLocationRequest(val candidateId: UUID)
 
+/** Wyszukuje miejsca lokalne i zewnętrzne, rozwiązuje kandydatów oraz zapisuje własne geometrie. */
 @Service
 class LocationService(private val dsl: DSLContext, private val json: ObjectMapper,
     @Value("\${app.geocoding.url:https://nominatim.openstreetmap.org}") private val provider: String,
@@ -30,10 +44,17 @@ class LocationService(private val dsl: DSLContext, private val json: ObjectMappe
     private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()
     private var nextRequestAt = 0L
 
+    /** Odczytuje dane wskazanego zasobu miejsca. */
     fun get(id: Long): LocationView = dsl.fetchOne("SELECT id,name,address,kind,ST_AsGeoJSON(shape) AS geometry,ST_Y(ST_PointOnSurface(shape)) AS lat,ST_X(ST_PointOnSurface(shape)) AS lng FROM location WHERE id=?",id)?.let {
         LocationView(it.get("id",Long::class.java),name=it.get("name",String::class.java)!!,address=it.get("address",String::class.java),kind=it.get("kind",String::class.java)!!,geometry=it.get("geometry",String::class.java)!!,lat=(it.get("lat") as Number).toDouble(),lng=(it.get("lng") as Number).toDouble())
     } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND,"Місце не знайдено")
 
+    /**
+     * Pobiera wyniki miejsc i geometrii wydarzeń pasujące do zapytania i obsługiwanych filtrów.
+     *
+     * @param query tekst wyszukiwania.
+     * @param userId identyfikator konta użytkownika.
+     */
     fun search(query: String, userId: Long): List<LocationView> {
         val term = query.trim()
         if(term.length !in 2..200) throw FormValidationException(mapOf("query" to "Введіть від 2 до 200 символів"))
@@ -52,6 +73,11 @@ class LocationService(private val dsl: DSLContext, private val json: ObjectMappe
         return local+candidates
     }
 
+    /**
+     * Szukając miejsca, pobiera i przekształca odpowiedź zewnętrznego geokodera.
+     *
+     * @param query tekst wyszukiwania.
+     */
     @Synchronized
     private fun geocode(query: String): List<JsonNode> {
         val key=MessageDigest.getInstance("SHA-256").digest(query.lowercase().toByteArray()).joinToString("") { "%02x".format(it) }
@@ -73,6 +99,11 @@ class LocationService(private val dsl: DSLContext, private val json: ObjectMappe
         } catch(ex: Exception) { throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Пошук адрес тимчасово недоступний. Виберіть місце на карті",ex) }
     }
 
+    /**
+     * Zapisuje lub odczytuje miejsce odpowiadające wybranemu kandydatowi geokodowania.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @Transactional
     fun resolve(id: UUID,userId: Long): LocationView {
         val row=dsl.fetchOne("SELECT payload,location_id FROM location_candidate WHERE id=? AND user_id=? AND expires_at>now() FOR UPDATE",id,userId) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND,"Повторіть пошук місця")
@@ -83,12 +114,18 @@ class LocationService(private val dsl: DSLContext, private val json: ObjectMappe
         return saved
     }
 
+    /**
+     * Tworzy nowy zapis miejsca.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @Transactional
     fun create(request: CreateLocationRequest,userId: Long): LocationView {
         if(request.name.trim().length !in 1..200) throw FormValidationException(mapOf("location" to "Укажіть назву місця до 200 символів"))
         if(request.address.orEmpty().length>500 || request.kind !in setOf("POINT","PLACE","CITY","COUNTRY","REGION","STREET","CUSTOM_AREA")) throw FormValidationException(mapOf("location" to "Перевірте адресу й тип місця"))
         val node=runCatching { json.readTree(request.geometry) }.getOrNull()
         if(node==null || request.geometry.length>500_000 || node.path("type").asText() !in setOf("Point","LineString","MultiLineString","Polygon","MultiPolygon")) throw FormValidationException(mapOf("location" to "Непідтримувана геометрія місця"))
+        /** Sprawdza, czy współrzędne mieszczą się w dopuszczalnym zakresie geograficznym. */
         fun validCoordinates(value: JsonNode): Boolean = if(value.isArray && value.size()>0 && value[0].isNumber) value.size()==2 && value[0].asDouble().isFinite() && value[1].asDouble().isFinite() && value[0].asDouble() in -180.0..180.0 && value[1].asDouble() in -90.0..90.0 else value.isArray && value.size()>0 && value.all(::validCoordinates)
         if(!validCoordinates(node.path("coordinates"))) throw FormValidationException(mapOf("location" to "Перевірте координати місця"))
         val valid=try { dsl.fetchOne("SELECT ST_IsValid(g) AND NOT ST_IsEmpty(g) AND ST_NPoints(g)<=5000 AS valid FROM (SELECT ST_SetSRID(ST_GeomFromGeoJSON(?),4326) g) s",request.geometry)!!.get(0,Boolean::class.java) == true } catch(_: Exception) { throw FormValidationException(mapOf("location" to "Контур місця некоректний")) }

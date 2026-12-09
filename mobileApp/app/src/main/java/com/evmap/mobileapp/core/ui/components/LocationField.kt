@@ -16,6 +16,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
+/**
+ * Pokazuje bieżące miejsce i udostępnia akcję jego wskazania.
+ *
+ * @param onClick akcja wykonywana po naciśnięciu elementu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun LocationField(
     value: String,

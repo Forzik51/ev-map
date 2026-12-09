@@ -5,6 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
+/** Paleta kolorów motywu wieczornego używanego w interfejsie aplikacji. */
 object EveningColors {
     val Background = Color(0xFF211B29)
     val Surface = Color(0xFF2D2436)
@@ -39,6 +40,7 @@ private val EveningColorScheme = darkColorScheme(
     inverseOnSurface = EveningColors.Background,
 )
 
+/** Stosuje paletę, typografię i kształty aplikacji do zawartości Compose. */
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = EveningColorScheme, typography = Typography, shapes = Shapes, content = content)

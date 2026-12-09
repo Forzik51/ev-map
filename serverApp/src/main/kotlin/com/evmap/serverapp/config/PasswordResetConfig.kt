@@ -10,6 +10,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 import java.time.Duration
 
+/** Ustawienia czasów ważności, limitów prób i mechanizmu wysyłki odzyskiwania hasła. */
 @ConfigurationProperties("app.security.password-reset")
 data class PasswordResetProperties(
     val secret: String = "",
@@ -28,13 +29,16 @@ data class PasswordResetProperties(
     }
 }
 
+/** Konfiguruje właściwości, zegar i transakcje procesu odzyskiwania hasła. */
 @Configuration
 @EnableScheduling
 @EnableConfigurationProperties(PasswordResetProperties::class)
 class PasswordResetConfig {
+    /** Udostępnia zegar wykorzystywany przez operacje zależne od czasu. */
     @Bean
     fun clock(): Clock = Clock.systemUTC()
 
+    /** Udostępnia obiekt do wykonywania operacji w jawnej granicy transakcji. */
     @Bean
     fun transactionTemplate(manager: PlatformTransactionManager): TransactionTemplate = TransactionTemplate(manager)
 }

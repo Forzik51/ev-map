@@ -21,6 +21,11 @@ import core.ui.components.AppIcon
 import core.ui.components.AppSymbol
 import androidx.compose.foundation.BorderStroke
 
+/**
+ * Pokazuje podgląd wydarzenia wybranego na mapie i umożliwia otwarcie szczegółów.
+ *
+ * @param onOpenEvent akcja otwarcia szczegółów wskazanego wydarzenia.
+ */
 @Composable
 fun MapEventPreviewCard(
     event: EventUi,

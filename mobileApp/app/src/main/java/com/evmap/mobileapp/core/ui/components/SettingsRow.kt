@@ -7,6 +7,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+/**
+ * Wyświetla pozycję ustawień, która przekazuje wybraną akcję.
+ *
+ * @param onClick akcja wykonywana po naciśnięciu elementu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun SettingsRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, subtitle: String? = null) {
     Surface(

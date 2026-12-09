@@ -12,21 +12,26 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
+/** Rejestruje konta, uwierzytelnia dane logowania oraz wydaje, rotuje i unieważnia tokeny sesji. */
 @Service
 class AuthService(
     private val authRepository: AuthRepository,
     private val createUser: CreateUser,
     private val jwtTokenService: JwtTokenService,
     private val passwordEncoder: PasswordEncoder,
+    private val attemptLimiter: AuthAttemptLimiter,
+    private val transactions: TransactionTemplate,
     @Value("\${app.security.jwt.refresh-token-days:30}") refreshTokenDays: Long,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
     private val refreshTokenTtl: Duration = Duration.ofDays(refreshTokenDays)
 
+    /** Tworzy konto i wydaje pierwszą parę tokenów sesji. */
     @Transactional
     fun register(request: RegisterRequest): AuthResponse {
         val userId = createUser.handle(request.user)
@@ -35,21 +40,30 @@ class AuthService(
         return issueTokens(user)
     }
 
-    @Transactional
+    /**
+     * Rozpoznaje konto, nalicza próbę i w osobnej transakcji sprawdza aktualny skrót hasła pod blokadą wiersza.
+     *
+     * @return tokeny i dane użytkownika po poprawnym uwierzytelnieniu.
+     * @throws InvalidCredentialsException gdy konto nie istnieje lub hasło nie pasuje.
+     */
     fun login(request: LoginRequest): AuthResponse {
-        val candidate = authRepository.findUserByUsernameOrEmail(request.usernameOrEmail)
-            ?: throw InvalidCredentialsException()
-        val user = authRepository.findUserByIdForUpdate(candidate.id) ?: throw InvalidCredentialsException()
-
-        if (!passwordEncoder.matches(request.password, user.passwordHash)) {
-            log.warn("Failed login for usernameOrEmail={}", request.usernameOrEmail)
-            throw InvalidCredentialsException()
-        }
-
-        log.info("Successful login for userId={}", user.id)
-        return issueTokens(user)
+        val candidate = authRepository.findUserByUsernameOrEmail(request.usernameOrEmail.trim())
+        attemptLimiter.loginAccount(candidate?.let { "user:${it.id}" }
+            ?: "unknown:${request.usernameOrEmail.trim().lowercase(java.util.Locale.ROOT)}")
+        if (candidate == null) throw InvalidCredentialsException()
+        // Rate limits commit before the credential transaction acquires a connection/row lock.
+        return transactions.execute {
+            val user = authRepository.findUserByIdForUpdate(candidate.id) ?: throw InvalidCredentialsException()
+            if (!passwordEncoder.matches(request.password, user.passwordHash)) {
+                log.warn("Failed login for userId={}", user.id)
+                throw InvalidCredentialsException()
+            }
+            log.info("Successful login for userId={}", user.id)
+            issueTokens(user)
+        }!!
     }
 
+    /** Sprawdza token odświeżania, odwołuje jego dotychczasowe użycie i wydaje nową parę tokenów. */
     @Transactional
     fun refresh(request: RefreshTokenRequest): AuthResponse {
         val candidate = authRepository.findRefreshToken(request.refreshToken)
@@ -65,10 +79,12 @@ class AuthService(
         return issueTokens(user)
     }
 
+    /** Odwołuje przekazany token odświeżania, jeżeli istnieje w magazynie. */
     fun logout(request: RefreshTokenRequest) {
         authRepository.revokeRefreshToken(request.refreshToken)
     }
 
+    /** Tworzy odpowiedź sesji z tokenem dostępu i nowym tokenem odświeżania. */
     private fun issueTokens(user: AuthUser): AuthResponse {
         val refreshToken = authRepository.createRefreshToken(
             userId = user.id,

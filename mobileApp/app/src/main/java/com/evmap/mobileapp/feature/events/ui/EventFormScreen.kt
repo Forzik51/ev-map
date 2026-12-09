@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.evmap.mobileapp.feature.feed.data.toAbsoluteMediaUrl
@@ -37,6 +38,11 @@ import java.util.Locale
 import java.time.*
 import java.time.format.DateTimeFormatter
 
+/**
+ * Wyświetla formularz tworzenia lub edycji wydarzenia i przekazuje zmiany do modelu widoku.
+ *
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ */
 @OptIn(ExperimentalMaterial3Api::class,ExperimentalFoundationApi::class)
 @Composable
 fun EventFormScreen(onBack: ()->Unit,onSaved: (Long)->Unit,onOpenCatalog: ()->Unit,viewModel: EventFormViewModel=hiltViewModel()) {
@@ -58,6 +64,7 @@ fun EventFormScreen(onBack: ()->Unit,onSaved: (Long)->Unit,onOpenCatalog: ()->Un
     LaunchedEffect(state.finishedEventId) { state.finishedEventId?.let(onSaved) }
     val editable=state.savedEventId==null && state.submission==null && !state.saving
     BackHandler { viewModel.leave(onBack) }
+    /** Otwiera wybór godziny i przekazuje zaakceptowaną wartość do formularza. */
     fun chooseTime(end: Boolean) {
         val zone=runCatching { ZoneId.of(state.timeZone) }.getOrDefault(ZoneId.systemDefault())
         val initial=(if(end) state.endsAt ?: state.startsAt else state.startsAt)?.atZone(zone) ?: ZonedDateTime.now(zone)
@@ -84,8 +91,8 @@ fun EventFormScreen(onBack: ()->Unit,onSaved: (Long)->Unit,onOpenCatalog: ()->Un
                 else state.pendingPhotos.find { "p:${it.uploadId}"==key }?.let {key to it.uri.toString()}
             }
             Text(stringResource(R.string.essentials),style=MaterialTheme.typography.titleMedium)
-            AppTextField(state.title,viewModel::updateTitle,label={Text(stringResource(R.string.form_label_24d4b0))},enabled=editable,singleLine=true,isError=state.fieldErrors["name"]!=null,supportingText={Text(state.fieldErrors["name"] ?: "${state.title.length}/100")},modifier=Modifier.fillMaxWidth().bringIntoViewRequester(bring.getValue("name")))
-            AppTextField(state.description,viewModel::updateDescription,label={Text(stringResource(R.string.form_label_03278d))},enabled=editable,minLines=3,isError=state.fieldErrors["description"]!=null,supportingText={Text(state.fieldErrors["description"] ?: "${state.description.length}/2000")},modifier=Modifier.fillMaxWidth().bringIntoViewRequester(bring.getValue("description")))
+            AppTextField(state.title,viewModel::updateTitle,label={Text(stringResource(R.string.form_label_24d4b0))},enabled=editable,singleLine=true,isError=state.fieldErrors["name"]!=null,supportingText={Text(state.fieldErrors["name"] ?: "${state.title.length}/100")},modifier=Modifier.fillMaxWidth().testTag("event_title").bringIntoViewRequester(bring.getValue("name")))
+            AppTextField(state.description,viewModel::updateDescription,label={Text(stringResource(R.string.form_label_03278d))},enabled=editable,minLines=3,isError=state.fieldErrors["description"]!=null,supportingText={Text(state.fieldErrors["description"] ?: "${state.description.length}/2000")},modifier=Modifier.fillMaxWidth().testTag("event_description").bringIntoViewRequester(bring.getValue("description")))
             Text(stringResource(R.string.place_and_time),style=MaterialTheme.typography.titleMedium)
             AppOutlinedButton(onClick={showLocations=true},enabled=editable,modifier=Modifier.fillMaxWidth().bringIntoViewRequester(bring.getValue("locationId"))) {Text(if(state.locationId==null) "Event location *" else state.locationName)}
             state.fieldErrors["locationId"]?.let {Text(it,color=MaterialTheme.colorScheme.error)}
@@ -146,5 +153,7 @@ fun EventFormScreen(onBack: ()->Unit,onSaved: (Long)->Unit,onOpenCatalog: ()->Un
     if(deleteDraft) AlertDialog(onDismissRequest={deleteDraft=false},title={Text(stringResource(R.string.form_label_684b17))},text={Text(stringResource(R.string.form_label_b1cc83))},confirmButton={TextButton(onClick={viewModel.deleteDraft();deleteDraft=false}) {Text(stringResource(R.string.form_label_eaf989))}},dismissButton={TextButton(onClick={deleteDraft=false}) {Text(stringResource(R.string.form_label_8b4c20))}})
     if(confirmPast) AlertDialog(onDismissRequest={confirmPast=false},title={Text(stringResource(R.string.form_label_98e1d0))},text={Text(stringResource(R.string.form_label_1c0118))},confirmButton={TextButton(onClick={confirmPast=false;viewModel.save()}) {Text(stringResource(R.string.form_label_c46f45))}},dismissButton={TextButton(onClick={confirmPast=false}) {Text(stringResource(R.string.form_label_3bd9a4))}})
 }
+/** Formatuje datę do pokazania w polu formularza. */
 private fun Instant?.dateLabel(zone: String)=this?.atZone(runCatching {ZoneId.of(zone)}.getOrDefault(ZoneId.systemDefault()))?.toLocalDate()?.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale.ENGLISH)).orEmpty()
+/** Formatuje godzinę do wyświetlenia w polu harmonogramu. */
 private fun Instant?.timeLabel(zone: String)=this?.atZone(runCatching {ZoneId.of(zone)}.getOrDefault(ZoneId.systemDefault()))?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: "Select"

@@ -20,6 +20,15 @@ import core.ui.components.*
 import feature.chat.ui.components.ChatRow
 import feature.explore.ExploreFeature
 
+/**
+ * Wyświetla listę rozmów, wyszukiwanie i potwierdzenie ukrycia zaznaczonych czatów.
+ *
+ * @param onOpenChat akcja otwarcia wskazanej rozmowy.
+ * @param onHideSelected akcja ukrycia zaznaczonych rozmów po potwierdzeniu.
+ * @param onNavigate akcja przejścia do wskazanej trasy.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ * @param onRetry akcja ponowienia nieudanego pobrania.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatsScreen(
@@ -27,7 +36,7 @@ fun ChatsScreen(
     onOpenChat: (String) -> Unit,
     onEnterSelectMode: () -> Unit,
     onToggleSelect: (String) -> Unit,
-    onDeleteSelected: () -> Unit,
+    onHideSelected: () -> Unit,
     onExitSelectMode: () -> Unit,
     currentRoute: String?,
     onNavigate: (String) -> Unit,
@@ -38,6 +47,16 @@ fun ChatsScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var unreadOnly by rememberSaveable { mutableStateOf(false) }
+    var confirmHide by rememberSaveable { mutableStateOf(false) }
+    if (confirmHide) {
+        AlertDialog(
+            onDismissRequest = { confirmHide = false },
+            title = { Text("Hide selected chats?") },
+            text = { Text("Only your chat list changes. Messages remain available to participants. New messages will show the chat again.") },
+            confirmButton = { TextButton(onClick = { confirmHide = false; onHideSelected() }) { Text("Hide chats") } },
+            dismissButton = { TextButton(onClick = { confirmHide = false }) { Text("Cancel") } },
+        )
+    }
     val visible = ui.items.filter {
         (!unreadOnly || it.unreadCount > 0) &&
             (it.name.contains(query, true) || it.lastMessage.orEmpty().contains(query, true))
@@ -63,12 +82,12 @@ fun ChatsScreen(
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (ui.isSelecting) {
                 AppButton(
-                    onClick = onDeleteSelected, enabled = ui.selection.isNotEmpty(),
+                    onClick = { confirmHide = true }, enabled = ui.selection.isNotEmpty(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = 8.dp),
                 ) {
                     Icon(Icons.Default.Delete, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.ui_delete_selected_8516a))
+                    Text("Hide selected")
                 }
             } else {
                 SearchField(query, { query = it }, "Search conversations",

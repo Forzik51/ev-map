@@ -14,6 +14,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.evmap.mobileapp.R
 
+/**
+ * Wyświetla pole wyszukiwania z obsługą zatwierdzenia i dostępu do filtrów.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun SearchField(
     value: String, onValueChange: (String) -> Unit, placeholder: String,

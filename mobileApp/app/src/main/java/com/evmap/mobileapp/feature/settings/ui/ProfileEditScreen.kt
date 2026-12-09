@@ -50,6 +50,12 @@ import core.ui.components.PrimaryButton
 import core.ui.components.AppIcon
 import core.ui.components.AppSymbol
 
+/**
+ * Wyświetla dane do edycji profilu, zdjęcie i komunikaty zapisu.
+ *
+ * @param onRetry akcja ponowienia nieudanego pobrania.
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileEditScreen(
@@ -135,6 +141,7 @@ fun ProfileEditScreen(
     }
 }
 
+/** Łączy pojedyncze pole edycji profilu z jego ograniczeniami i błędem. */
 @Composable
 private fun ProfileInput(
     state: ProfileEditUiState,

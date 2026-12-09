@@ -15,6 +15,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate
 import org.springframework.security.core.Authentication
 import org.springframework.stereotype.Controller
 
+/** Przyjmuje polecenia STOMP uczestników rozmowy i przekazuje zdarzenia do rozgłaszania. */
 @Controller
 class ChatWebSocketController(
     private val sendMessage: SendMessage,
@@ -22,6 +23,11 @@ class ChatWebSocketController(
     private val messagingTemplate: SimpMessagingTemplate,
     private val currentUserProvider: CurrentUserProvider,
 ) {
+    /**
+     * Przekazuje wiadomość do wysłania w kontekście rozmowy.
+     *
+     * @param chatId identyfikator rozmowy.
+     */
     @MessageMapping("/chats/{chatId}/messages")
     fun send(
         @DestinationVariable chatId: Long,
@@ -32,6 +38,11 @@ class ChatWebSocketController(
         sendMessage.handle(chatId, currentUser.id, request.text, request.clientMessageId)
     }
 
+    /**
+     * Przekazuje zmianę stanu pisania w kontekście rozmowy.
+     *
+     * @param chatId identyfikator rozmowy.
+     */
     @MessageMapping("/chats/{chatId}/typing")
     fun typing(
         @DestinationVariable chatId: Long,
@@ -50,6 +61,11 @@ class ChatWebSocketController(
         )
     }
 
+    /**
+     * Przyjmuje polecenie potwierdzenia odczytu i zawiadamia uczestników o zmianie kursora.
+     *
+     * @param chatId identyfikator rozmowy.
+     */
     @MessageMapping("/chats/{chatId}/read")
     fun read(
         @DestinationVariable chatId: Long,

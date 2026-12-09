@@ -24,6 +24,11 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+/**
+ * Przedstawia wiadomość, załącznik i stan dostarczenia lub odczytu.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun MessageBubble(
     message: MessageUi,

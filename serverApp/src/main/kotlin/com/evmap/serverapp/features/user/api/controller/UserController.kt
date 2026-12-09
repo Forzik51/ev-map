@@ -5,6 +5,7 @@ import com.evmap.serverapp.features.event.application.query.GetAllEventsByUser
 import com.evmap.serverapp.features.user.api.dto.CreateUser
 import com.evmap.serverapp.features.user.api.dto.UpdateProfile
 import com.evmap.serverapp.features.user.api.dto.ViewUser
+import com.evmap.serverapp.features.user.api.dto.ViewPublicUser
 import com.evmap.serverapp.features.user.api.dto.ViewUserShort
 import com.evmap.serverapp.features.user.application.command.CreateUser as CreateUserCommand
 import com.evmap.serverapp.features.user.application.command.DeleteUser
@@ -32,6 +33,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
+/** Udostępnia operacje kont, profili i relacji obserwowania przez API HTTP. */
 @RestController
 @RequestMapping("/api/users")
 class UserController(
@@ -47,35 +49,65 @@ class UserController(
     private val currentUserProvider: CurrentUserProvider,
     private val getEvents: GetAllEventsByUser,
 ) {
+    /** Tworzy nowy zapis profilu. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun create(@Valid @RequestBody dto: CreateUser): Long = createUser.handle(dto)
 
+    /** Zwraca publiczne profile użytkowników bez danych kontaktowych. */
     @GetMapping
-    fun getAll(): List<ViewUser> = getAllUsers.handle()
+    fun getAll(): List<ViewPublicUser> = getAllUsers.handle()
 
+    /**
+     * Zwraca pola publiczne wskazanego profilu, również przy odczycie własnego konta tą trasą.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @GetMapping("/{userId}")
-    fun getById(@PathVariable userId: Long): ViewUser = getUserById.handle(userId)
+    fun getById(@PathVariable userId: Long): ViewPublicUser = getUserById.publicProfile(userId)
 
+    /**
+     * Sprawdza istnienie wskazanego profilu i zwraca stronę wydarzeń jego autora.
+     *
+     * @param userId identyfikator konta użytkownika.
+     * @param pageable parametry strony i kolejności wyników.
+     */
     @GetMapping("/{userId}/events")
     fun events(@PathVariable userId: Long, @PageableDefault(size = 20) pageable: Pageable): Page<ViewEvent> {
-        getUserById.handle(userId)
+        getUserById.publicProfile(userId)
         return getEvents.handle(pageable, userId)
     }
 
+    /**
+     * Pobiera listę użytkowników obserwujących wskazane konto.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @GetMapping("/{userId}/followers")
     fun getFollowers(@PathVariable userId: Long): List<ViewUserShort> = getFollowedUserById.handle(userId)
 
+    /**
+     * Pobiera listę kont obserwowanych przez wskazanego użytkownika.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @GetMapping("/{userId}/following")
     fun getFollowing(@PathVariable userId: Long): List<ViewUserShort> = getFollowingUserById.handle(userId)
 
+    /** Pobiera pełny profil bieżącego użytkownika. */
     @GetMapping("/me")
     fun getMe(): ViewUser = getUserById.handle(currentUserProvider.get().id)
 
+    /** Zapisuje edytowalne pola własnego profilu i zwraca ich aktualną reprezentację. */
     @PatchMapping("/me")
     fun updateMe(@Valid @RequestBody profile: UpdateProfile): ViewUser =
         editUserInfo.handle(currentUserProvider.get().id, profile)
 
+    /**
+     * Zapisuje opis profilu po sprawdzeniu uprawnień właściciela lub administratora.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @PatchMapping("/{userId}/description")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun updateDescription(@PathVariable userId: Long, @RequestParam description: String) {
@@ -83,6 +115,12 @@ class UserController(
         editUserInfo.handle(userId, description)
     }
 
+    /**
+     * Tworzy relację obserwowania wskazanego konta.
+     *
+     * @param userId identyfikator konta użytkownika.
+     * @param targetUserId identyfikator konta, którego dotyczy operacja.
+     */
     @PostMapping("/{userId}/follow/{targetUserId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun follow(@PathVariable userId: Long, @PathVariable targetUserId: Long) {
@@ -90,6 +128,12 @@ class UserController(
         followUser.handle(currentUserProvider.get().id, targetUserId)
     }
 
+    /**
+     * Usuwa relację obserwowania wskazanego konta.
+     *
+     * @param userId identyfikator konta użytkownika.
+     * @param targetUserId identyfikator konta, którego dotyczy operacja.
+     */
     @DeleteMapping("/{userId}/follow/{targetUserId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun unfollow(@PathVariable userId: Long, @PathVariable targetUserId: Long) {
@@ -97,6 +141,11 @@ class UserController(
         unfollowUser.handle(currentUserProvider.get().id, targetUserId)
     }
 
+    /**
+     * Usuwa konto po sprawdzeniu, że inicjator jest właścicielem albo administratorem.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @DeleteMapping("/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun delete(@PathVariable userId: Long) {

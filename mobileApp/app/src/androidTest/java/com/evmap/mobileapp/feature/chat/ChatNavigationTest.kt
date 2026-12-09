@@ -1,7 +1,7 @@
 package com.evmap.mobileapp.feature.chat
 
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.evmap.mobileapp.appComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -35,10 +35,12 @@ import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
+/** Grupuje scenariusze testowe dotyczące rozmów, wiadomości i załączników. */
 @RunWith(AndroidJUnit4::class)
 class ChatNavigationTest {
-    @get:Rule val compose = createEmptyComposeRule()
+    @get:Rule val compose = appComposeRule()
 
+    /** Sprawdza otwieranie rozmowy, uzupełnianie historii po rozłączeniu i potwierdzanie odczytu. */
     @Test fun opensDirectChatAndRecoversHistoryAfterDisconnect() {
         val store = testTokenStore(InstrumentationRegistry.getInstrumentation().targetContext)
         val previous = store.session()
@@ -96,10 +98,12 @@ class ChatNavigationTest {
         }
     }
 
+    /** Czeka na pojawienie się oczekiwanego tekstu w drzewie semantycznym UI. */
     private fun awaitText(text: String, substring: Boolean = false) {
         compose.waitUntil(15_000) { compose.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /** Udostępnia lokalne odpowiedzi HTTP potrzebne scenariuszom rozmów, wiadomości i załączników. */
     private class ChatFixture : Closeable {
         private val server = ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))
         val port = server.localPort
@@ -121,19 +125,23 @@ class ChatNavigationTest {
             }
         }
 
+        /** Przekazuje zmianę stanu pisania w kontekście rozmowy. */
         fun typing() {
             sendEvent(checkNotNull(socket), "typing", """{"chatId":7,"userId":2,"username":"alice","typing":true}""")
         }
 
+        /** Symuluje otrzymanie potwierdzenia odczytu od rozmówcy. */
         fun peerRead() {
             sendEvent(checkNotNull(socket), "read", """{"chatId":7,"userId":2,"lastReadMessageId":102,"lastReadSentAt":"2030-01-01T12:00:00Z"}""")
         }
 
+        /** Przerywa połączenie testowego rozmówcy, aby sprawdzić ponowne połączenie. */
         fun disconnect() {
             missed = true
             checkNotNull(socket).close()
         }
 
+        /** Odczytuje żądanie z testowego gniazda i zapisuje przygotowaną odpowiedź HTTP. */
         private fun serve(connection: Socket) {
             connection.soTimeout = 5_000
             val input = DataInputStream(BufferedInputStream(connection.getInputStream()))
@@ -156,6 +164,7 @@ class ChatNavigationTest {
             }
         }
 
+        /** Obsługuje testową wymianę ramek przez gniazdo rozmowy. */
         private fun serveSocket(connection: Socket, input: DataInputStream, key: String) {
             connection.soTimeout = 0
             val digest = MessageDigest.getInstance("SHA-1").digest((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encodeToByteArray())
@@ -189,9 +198,11 @@ class ChatNavigationTest {
             }
         }
 
+        /** Przekazuje zdarzenie na testowy kanał rozmowy. */
         private fun sendEvent(connection: Socket, topic: String, json: String) =
             writeFrame(connection, 1, "MESSAGE\ndestination:/topic/chats/7/$topic\n\n$json\u0000".encodeToByteArray())
 
+        /** Zapisuje ramkę protokołu wykorzystywaną przez test połączenia. */
         private fun writeFrame(connection: Socket, opcode: Int, bytes: ByteArray) {
             synchronized(connection) {
                 connection.getOutputStream().apply {
@@ -209,6 +220,7 @@ class ChatNavigationTest {
             }
         }
 
+        /** Dobiera kod i treść odpowiedzi testowego serwera według trasy żądania. */
         private fun respond(method: String, url: HttpUrl, body: String): Pair<Int, String> = when (url.encodedPath) {
             "/api/events/feed", "/api/events", "/api/users/2/events" -> 200 to """{"content":[],"number":0,"size":20,"totalElements":0,"totalPages":0,"first":true,"last":true}"""
             "/api/events/categories", "/api/users/1/following" -> 200 to "[]"
@@ -241,11 +253,13 @@ class ChatNavigationTest {
             else -> 404 to "{}"
         }
 
+        /** Przekazuje zdarzenie wiadomości rozmowy. */
         private fun message(id: Int, text: String, sender: Int = 2) = JSONObject()
             .put("id", id).put("chatId", 7).put("senderId", sender)
             .put("senderUsername", if (sender == 1) "test" else "alice").put("text", text)
             .put("sentAt", "2030-01-01T12:00:00Z").toString()
 
+        /** Odczytuje pojedynczy wiersz komunikatu HTTP z połączenia testowego. */
         private fun DataInputStream.readHttpLine(): String = buildString {
             while (true) {
                 val byte = readUnsignedByte()
@@ -254,6 +268,7 @@ class ChatNavigationTest {
             }
         }
 
+        /** Zamyka zasób testowy używany w bieżącym scenariuszu. */
         override fun close() {
             socket?.close()
             server.close()

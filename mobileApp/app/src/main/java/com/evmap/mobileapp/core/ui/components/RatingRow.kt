@@ -13,6 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import core.designsystem.Spacing
 
+/**
+ * Wyświetla rząd gwiazdek odpowiadający ocenie.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun RatingRow(
     rating: Float,

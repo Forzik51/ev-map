@@ -16,6 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 
+/**
+ * Wyświetla pole hasła z możliwością zmiany widoczności znaków.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun PasswordTextField(
     value: String,

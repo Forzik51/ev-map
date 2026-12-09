@@ -20,10 +20,17 @@ import com.evmap.mobileapp.feature.reports.ui.ReportModerationScreen
 import com.evmap.mobileapp.feature.reports.ui.ReportModerationViewModel
 import core.navigation.FeatureEntry
 
+/** Rejestruje trasy Androida dla zgłaszania wydarzeń i moderacji i wiąże je z ekranami. */
 object ReportsFeature : FeatureEntry {
     override val route = "reports"
     const val ModerationRoute = "admin/moderation"
 
+    /**
+     * Dodaje miejsca docelowe modułu do przekazanego grafu nawigacji.
+     *
+     * @param onNavigateToRoute akcja otwarcia trasy przekazanej przez moduł.
+     * @param onNavigateUp akcja powrotu w grafie nawigacji.
+     */
     override fun registerGraph(
         navGraphBuilder: NavGraphBuilder,
         onNavigateToRoute: (String) -> Unit,

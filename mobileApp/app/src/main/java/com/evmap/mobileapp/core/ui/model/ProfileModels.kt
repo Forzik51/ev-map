@@ -1,5 +1,6 @@
 package core.ui.model
 
+/** Stan oglądanego profilu, relacji obserwowania, rozmowy i sposobu prezentacji wydarzeń. */
 data class ProfileUiState(
     val user: ProfileUserUi? = null,
     val isMe: Boolean = false,
@@ -13,6 +14,11 @@ data class ProfileUiState(
     val openedChatId: Long? = null,
 )
 
+/**
+ * Prezentacja osoby z nazwą, zdjęciem, opisem i licznikami obserwowania.
+ *
+ * @property username nazwa użytkownika.
+ */
 data class ProfileUserUi(
     val id: String,
     val username: String,
@@ -23,6 +29,7 @@ data class ProfileUserUi(
     val following: Int = 0
 )
 
+/** Osoba na liście relacji wraz z informacją, czy bieżący użytkownik ją obserwuje. */
 data class UserFollowUi(
     val user: ProfileUserUi,
     val isFollowing: Boolean = false

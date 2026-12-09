@@ -28,6 +28,7 @@ import com.evmap.mobileapp.feature.saved.ui.SavedUiState
 import com.evmap.mobileapp.feature.saved.ui.SavedViewModel
 import core.designsystem.Spacing
 
+/** Dobiera dialog tworzenia, zmiany nazwy albo usunięcia listy do bieżącego stanu. */
 @Composable
 internal fun SavedListDialogs(state: SavedUiState, viewModel: SavedViewModel) {
     when (state.dialog) {
@@ -65,6 +66,7 @@ internal fun SavedListDialogs(state: SavedUiState, viewModel: SavedViewModel) {
     }
 }
 
+/** Pozwala wybrać lub utworzyć listę, do której trafi wydarzenie. */
 @Composable
 internal fun SavedListPicker(state: SavedUiState, viewModel: SavedViewModel, onClose: () -> Unit) {
     Surface(shape = MaterialTheme.shapes.extraLarge, tonalElevation = 6.dp) {
@@ -105,6 +107,7 @@ internal fun SavedListPicker(state: SavedUiState, viewModel: SavedViewModel, onC
     }
 }
 
+/** Rysuje pole nazwy listy i prezentuje błąd jej zapisu. */
 @Composable
 private fun ListNameInput(state: SavedUiState, onChange: (String) -> Unit) {
     AppTextField(

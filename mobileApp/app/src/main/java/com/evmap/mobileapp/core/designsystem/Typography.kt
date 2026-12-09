@@ -17,6 +17,7 @@ val Roboto = FontFamily(
     Font(R.font.roboto, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
 )
 
+/** Tworzy styl typografii aplikacji dla podanego rozmiaru i kroju. */
 private fun type(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
     fontFamily = Roboto, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight,
 )

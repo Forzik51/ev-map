@@ -16,6 +16,12 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 
+/**
+ * Wyświetla tekstową akcję o wyglądzie odnośnika.
+ *
+ * @param onClick akcja wykonywana po naciśnięciu elementu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun TextLink(
     text: String,

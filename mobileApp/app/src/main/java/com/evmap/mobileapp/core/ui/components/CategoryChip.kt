@@ -19,6 +19,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
+/**
+ * Rysuje wybieralną kategorię z wyróżnieniem zaznaczenia.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun CategoryChip(
     text: String, selected: Boolean, onToggle: () -> Unit, enabled: Boolean = true,

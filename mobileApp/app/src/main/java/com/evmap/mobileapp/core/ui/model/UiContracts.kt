@@ -1,10 +1,14 @@
 package core.ui.model
 
+/** Sposób prezentacji kolekcji jako listy lub siatki. */
 enum class ViewMode {
+    /** Przedstawia elementy jako pionową listę. */
     LIST,
+    /** Przedstawia elementy w układzie siatki. */
     GRID
 }
 
+/** Element strumienia przeznaczony do wyświetlenia karty wydarzenia. */
 data class FeedItemUi(
     val id: String,
     val event: EventUi,
@@ -12,6 +16,7 @@ data class FeedItemUi(
     val isPromoted: Boolean = false
 )
 
+/** Dane szczegółów wydarzenia przygotowane na potrzeby warstwy prezentacji. */
 data class EventDetailsUi(
     val event: EventUi,
     val gallery: List<String> = emptyList(),
@@ -25,6 +30,7 @@ data class EventDetailsUi(
     val organizerId: String? = null
 )
 
+/** Prezentacja prywatnej listy z nazwą i liczbą zapisanych wydarzeń. */
 data class SavedGroupUi(
     val id: String,
     val name: String,
@@ -32,6 +38,11 @@ data class SavedGroupUi(
     val imageUrl: String? = null
 )
 
+/**
+ * Stan prezentacji zawartości prywatnej listy wydarzeń i jej trybu widoku.
+ *
+ * @property groupId identyfikator listy.
+ */
 data class GroupItemsUi(
     val groupId: String,
     val title: String,

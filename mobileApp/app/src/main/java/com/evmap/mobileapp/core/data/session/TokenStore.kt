@@ -12,6 +12,13 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Lokalny zapis tokenów sesji, czasu wygaśnięcia i tożsamości zalogowanego użytkownika.
+ *
+ * @property refreshToken token służący do odnowienia lub unieważnienia sesji.
+ * @property userId identyfikator konta użytkownika.
+ * @property username nazwa użytkownika.
+ */
 data class AuthSession(
     val accessToken: String,
     val refreshToken: String,
@@ -28,6 +35,7 @@ data class AuthSession(
         get() = accessToken.roleClaim() ?: "USER"
 }
 
+/** Przechowuje szyfrowaną sesję i atomowo aktualizuje stan obserwowany przez aplikację. */
 @Singleton
 class TokenStore @Inject constructor(
     @ApplicationContext context: Context,
@@ -37,6 +45,7 @@ class TokenStore @Inject constructor(
     private val current = MutableStateFlow(restore())
     val sessions = current.asStateFlow()
 
+    /** Odtwarza sesję z magazynu i obsługuje migrację wcześniejszego formatu zapisu. */
     private fun restore(): AuthSession? {
         val restored = try {
             storage.read()?.let(::JSONObject)?.toSession()
@@ -59,6 +68,7 @@ class TokenStore @Inject constructor(
         }
     }
 
+    /** Odczytuje poprzedni format danych sesji na potrzeby migracji zapisu. */
     private fun legacySession(): AuthSession? {
         val accessToken = prefs.getString(KEY_ACCESS_TOKEN, null) ?: return null
         val refreshToken = prefs.getString(KEY_REFRESH_TOKEN, null) ?: return null
@@ -72,20 +82,27 @@ class TokenStore @Inject constructor(
         )
     }
 
+    /** Zwraca bieżącą migawkę sesji aplikacji. */
     fun session(): AuthSession? = current.value
+    /** Zwraca aktualny token dostępu lub brak wartości, gdy sesja nie istnieje. */
     fun accessToken(): String? = session()?.accessToken
 
+    /** Zwraca zapisany token odświeżania bieżącej sesji. */
     fun refreshToken(): String? = session()?.refreshToken
 
+    /** Sprawdza, czy aplikacja ma bieżącą sesję. */
     fun isLoggedIn(): Boolean = session() != null
 
+    /** Określa, czy bieżąca sesja ma rolę administratora. */
     fun isAdmin(): Boolean = session()?.isAdmin == true
 
+    /** Zapisuje dane sesji w szyfrowanym magazynie i publikuje jej stan. */
     @Synchronized
     fun save(response: AuthResponse) {
         save(response.toSession())
     }
 
+    /** Podmienia sesję po odświeżeniu, jeśli odczytany przed żądaniem token nadal należy do bieżącej sesji. */
     @Synchronized
     internal fun replaceIfCurrent(expected: AuthSession, response: AuthResponse): Boolean {
         val active = current.value ?: return false
@@ -96,6 +113,12 @@ class TokenStore @Inject constructor(
         return true
     }
 
+    /**
+     * Aktualizuje nazwę użytkownika w lokalnej sesji po zmianie profilu.
+     *
+     * @param userId identyfikator konta użytkownika.
+     * @param username nazwa użytkownika.
+     */
     @Synchronized
     fun updateUsername(userId: Long, username: String) {
         val active = session() ?: return
@@ -104,8 +127,10 @@ class TokenStore @Inject constructor(
         }
     }
 
+    /** Usuwa lokalną sesję i powiadamia obserwujące ją ekrany. */
     fun clear() { takeAndClear() }
 
+    /** Zwraca dotychczasową sesję i atomowo usuwa ją z lokalnego zapisu. */
     @Synchronized
     internal fun takeAndClear(): AuthSession? {
         val active = current.value
@@ -115,17 +140,20 @@ class TokenStore @Inject constructor(
         return active
     }
 
+    /** Usuwa tylko sesję odpowiadającą tokenowi użytemu przez nieudane żądanie. */
     @Synchronized
     internal fun clearIfCurrent(expected: AuthSession) {
         val active = current.value ?: return
         if (active.loginId == expected.loginId && active.refreshToken == expected.refreshToken) clear()
     }
 
+    /** Zapisuje dane sesji w szyfrowanym magazynie i publikuje jej stan. */
     private fun save(session: AuthSession) {
         storage.write(session.toJson())
         current.value = session
     }
 
+    /** Przechowuje deklaracje powiązane z typem [TokenStore]. */
     private companion object {
         const val KEY_ACCESS_TOKEN = "access_token"
         const val KEY_REFRESH_TOKEN = "refresh_token"
@@ -135,6 +163,7 @@ class TokenStore @Inject constructor(
         const val KEY_USERNAME = "username"
     }
 
+    /** Koduje stan lub model w postaci JSON. */
     private fun AuthSession.toJson(): String = JSONObject()
         .put(KEY_ACCESS_TOKEN, accessToken)
         .put(KEY_REFRESH_TOKEN, refreshToken)
@@ -144,17 +173,20 @@ class TokenStore @Inject constructor(
         .put(KEY_USERNAME, username)
         .toString()
 
+    /** Odtwarza lokalną reprezentację sesji z danych wejściowych. */
     private fun JSONObject.toSession() = AuthSession(
         getString(KEY_ACCESS_TOKEN), getString(KEY_REFRESH_TOKEN), getString(KEY_TOKEN_TYPE),
         getLong(KEY_EXPIRES_AT), getLong(KEY_USER_ID), getString(KEY_USERNAME),
     )
 
+    /** Odtwarza lokalną reprezentację sesji z danych wejściowych. */
     private fun AuthResponse.toSession() = AuthSession(
         accessToken, refreshToken, tokenType, System.currentTimeMillis() + expiresInSeconds * 1000,
         userId, username,
     )
 }
 
+/** Odczytuje rolę z zawartości tokenu na potrzeby prezentacji klienta. */
 private fun String.roleClaim(): String? =
     runCatching {
         val payload = split(".").getOrNull(1) ?: return null

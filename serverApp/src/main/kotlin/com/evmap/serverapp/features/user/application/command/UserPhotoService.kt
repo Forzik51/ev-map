@@ -8,18 +8,34 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.multipart.MultipartFile
 
+/** Koordynuje zmianę zdjęcia profilowego oraz sprzątanie plików po wyniku transakcji. */
 @Service
 class UserPhotoService(
     private val users: UserRepositoryPort,
     private val storage: FileStorageService,
     private val currentUser: CurrentUserProvider,
 ) {
+    /**
+     * Tworzy nowy zapis profilu.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @Transactional
     fun create(userId: Long, file: MultipartFile): ViewUserPhoto = save(userId, file, createOnly = true)
 
+    /**
+     * Zastępuje zawartość wskazanego zasobu profilu.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @Transactional
     fun replace(userId: Long, file: MultipartFile): ViewUserPhoto = save(userId, file, createOnly = false)
 
+    /**
+     * Usuwa wskazany zapis profilu.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @Transactional
     fun delete(userId: Long) {
         currentUser.requireSelfOrAdmin(userId)
@@ -28,6 +44,11 @@ class UserPhotoService(
         storage.deleteAfterCommit(listOf(path))
     }
 
+    /**
+     * Sprawdza uprawnienia, zapisuje plik zdjęcia profilu i koordynuje usunięcie plików po wyniku transakcji.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     private fun save(userId: Long, file: MultipartFile, createOnly: Boolean): ViewUserPhoto {
         currentUser.requireSelfOrAdmin(userId)
         val currentPath = users.lockUserAndFindPath(userId)

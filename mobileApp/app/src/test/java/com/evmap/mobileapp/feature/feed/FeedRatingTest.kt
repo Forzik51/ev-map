@@ -7,7 +7,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.Locale
 
+/** Grupuje scenariusze testowe dotyczące strumienia wydarzeń. */
 class FeedRatingTest {
+    /** Sprawdza rozróżnienie braku oceny od zera i zaokrąglenie średniej zwróconej przez serwer. */
     @Test
     fun `feed distinguishes unrated events from zero and rounds the server average`() {
         val event = EventDto(1L, "Event", "Description", "2030-03-22T18:30:00Z", userId = 1L, commentsCount = 7)

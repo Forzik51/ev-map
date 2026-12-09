@@ -36,6 +36,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPat
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.Instant
 
+/** Grupuje scenariusze testowe dotyczące wydarzeń, ocen, komentarzy i zdjęć. */
 @WebMvcTest(controllers = [EventController::class])
 @Import(EventApiExceptionHandler::class)
 class EventControllerTest {
@@ -88,11 +89,13 @@ class EventControllerTest {
     @MockitoBean
     lateinit var currentUserProvider: CurrentUserProvider
 
+    /** Przygotowuje zależności i stan przed każdym testem wydarzeń, ocen, komentarzy i zdjęć. */
     @BeforeEach
     fun setUp() {
         Mockito.`when`(currentUserProvider.get()).thenReturn(CurrentUser(id = 1L, username = "test-user"))
     }
 
+    /** Sprawdza kod HTTP 201 po utworzeniu wydarzenia z poprawnych danych. */
     @Test
     fun `create should return 201 for valid payload`() {
         val expected = CreateEventRequest(
@@ -127,6 +130,7 @@ class EventControllerTest {
             .andExpect(status().isCreated)
     }
 
+    /** Sprawdza kod HTTP 400 przy pustej nazwie wydarzenia. */
     @Test
     fun `create should return 400 for blank name`() {
         val body = """
@@ -150,6 +154,7 @@ class EventControllerTest {
             .andExpect(status().isBadRequest)
     }
 
+    /** Sprawdza kod HTTP 400 przy niepoprawnym formacie czasu rozpoczęcia. */
     @Test
     fun `create should return 400 for invalid startsAt format`() {
         val body = """
@@ -173,6 +178,7 @@ class EventControllerTest {
             .andExpect(status().isBadRequest)
     }
 
+    /** Sprawdza kod HTTP 404 dla nieistniejącego wydarzenia. */
     @Test
     fun `get should return 404 when event does not exist`() {
         Mockito.doThrow(EventNotFoundException(99L))

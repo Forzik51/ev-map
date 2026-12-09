@@ -16,6 +16,7 @@ import feature.reports.ReportsFeature
 import feature.saved.SavedFeature
 import feature.settings.SettingsFeature
 
+/** Łączy trasy funkcji aplikacji w jeden graf nawigacji. */
 @Composable
 fun NavGraph(
     navController: NavHostController,
@@ -133,6 +134,7 @@ fun NavGraph(
     }
 }
 
+/** Przechodzi do wskazanej trasy, stosując reguły nawigacji aplikacji. */
 private fun NavHostController.navigateInApp(route: String) {
     navigate(route) {
         launchSingleTop = true

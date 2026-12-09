@@ -27,12 +27,22 @@ import javax.inject.Inject
 
 internal val initialMapCamera = MapCameraUi(52.2297, 21.0122, 11f)
 
+/** Polecenia zmiany pozycji, zbliżenia lub kadru mapy. */
 sealed interface MapCameraCommand {
+    /** Polecenie ustawienia kamery na podanej pozycji i poziomie zbliżenia. */
     data class Center(val camera: MapCameraUi) : MapCameraCommand
+    /** Polecenie zmiany zbliżenia kamery o podaną wartość. */
     data class Zoom(val delta: Double) : MapCameraCommand
+    /** Polecenie dopasowania kadru do współrzędnych wskazanych znaczników. */
     data class Fit(val pins: List<MapPinUi>) : MapCameraCommand
 }
 
+/**
+ * Stan mapy i wyników przestrzennych obejmujący filtry, znaczniki, klastry i podgląd.
+ *
+ * @property query tekst wyszukiwania.
+ * @property categoryId identyfikator wybranej kategorii, jeśli podano.
+ */
 data class MapUiState(
     val query: String = "",
     val categoryId: Long? = null,
@@ -51,6 +61,7 @@ data class MapUiState(
     val error: String? = null,
 )
 
+/** Koordynuje kamerę, wyszukiwanie, dane widocznego obszaru i wybór wydarzeń na mapie. */
 @HiltViewModel
 class MapViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
@@ -65,6 +76,7 @@ class MapViewModel @Inject constructor(
         lng = savedState.get<Double>("mapLongitude") ?: initialMapCamera.lng,
         zoom = savedState.get<Float>("mapZoom") ?: initialMapCamera.zoom,
     )
+    /** Zwraca ostatnią zapamiętaną pozycję kamery. */
     fun cameraPosition(): MapCameraUi = camera
 
     private var viewport: MapViewport? = null
@@ -73,6 +85,11 @@ class MapViewModel @Inject constructor(
     private val cameraCommands = Channel<MapCameraCommand>(Channel.BUFFERED)
     val commands = cameraCommands.receiveAsFlow()
 
+    /**
+     * Zapisuje pozycję i granice widoku, po czym aktualizuje dane mapy po faktycznej zmianie obszaru.
+     *
+     * @param visible obszar mapy widoczny po zakończeniu ruchu kamery.
+     */
     fun cameraStopped(position: MapCameraUi, visible: MapViewport) {
         camera = position
         savedState["mapLatitude"] = position.lat
@@ -88,8 +105,16 @@ class MapViewModel @Inject constructor(
     }
 
     init { viewModelScope.launch { events?.getCategories()?.onSuccess { items->_state.update { it.copy(categories=items) } } } }
+    /**
+     * Zatwierdza kryteria wyszukiwania i inicjuje pobranie nowych wyników.
+     *
+     * @param categoryId identyfikator wybranej kategorii, jeśli podano.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     fun applyFilters(categoryId: Long?, tags: String) { _state.update { it.copy(categoryId=categoryId,tagsText=tags) };retry() }
+    /** Rozdziela wpisaną listę tagów, usuwa odstępy na brzegach i pomija puste wartości. */
     private fun filterTags()=state.value.tagsText.split(',').map(String::trim).filter(String::isNotEmpty)
+    /** Aktualizuje tekst i anuluje starsze pobranie. Dla pustej frazy przywraca dane widocznego obszaru. */
     fun updateQuery(value: String) {
         val query = value.trim()
         val changed = query != state.value.query.trim()
@@ -106,12 +131,14 @@ class MapViewModel @Inject constructor(
         }
     }
 
+    /** Ponawia bieżące wyszukiwanie tekstowe albo pobiera dane widocznego obszaru. */
     fun retry() {
         val query = state.value.query.trim()
         if (query.isEmpty()) loadViewport()
         else if (query.length >= 2) search(query, debounce = false)
     }
 
+    /** Pobiera znaczniki lub klastry dla aktualnych granic i poziomu zbliżenia. */
     private fun loadViewport() {
         val visible = viewport ?: return
         loadJob?.cancel()
@@ -133,6 +160,11 @@ class MapViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Uruchamia przeszukiwanie mapy, opcjonalnie odracza żądanie i dopasowuje kadr do zwróconych znaczników.
+     *
+     * @param query tekst wyszukiwania.
+     */
     private fun search(query: String, debounce: Boolean) {
         loadJob?.cancel()
         _state.update { it.copy(loading = true, error = null) }
@@ -148,10 +180,12 @@ class MapViewModel @Inject constructor(
         }
     }
 
+    /** Umieszcza komunikat o nieudanym pobraniu danych w stanie ekranu. */
     private fun showLoadError(error: Throwable) {
         _state.update { it.copy(loading = false, error = error.toUserMessage()) }
     }
 
+    /** Rozpoznaje trafione znaczniki i otwiera podgląd albo listę wydarzeń w tym samym punkcie. */
     fun selectPins(ids: Set<String>) {
         val pins = state.value.pins
         val touched = pins.filter { it.id in ids }
@@ -164,6 +198,7 @@ class MapViewModel @Inject constructor(
         }
     }
 
+    /** Ustawia znacznik i pobiera szczegóły potrzebne do podglądu wydarzenia. */
     fun selectPin(pin: MapPinUi) {
         val eventId = pin.id.toLongOrNull() ?: return
         detailsJob?.cancel()
@@ -181,6 +216,7 @@ class MapViewModel @Inject constructor(
         }
     }
 
+    /** Zamyka podgląd i czyści wybór znaczników oraz stan pobierania szczegółów. */
     fun dismissPreview() {
         detailsJob?.cancel()
         _state.update {
@@ -188,19 +224,29 @@ class MapViewModel @Inject constructor(
         }
     }
 
+    /** Przekazuje polecenie zmiany zbliżenia kamery. */
     fun zoom(delta: Double) { cameraCommands.trySend(MapCameraCommand.Zoom(delta)) }
 
+    /** Przywraca domyślny kadr mapy i zamyka podgląd. */
     fun recenter() { cameraCommands.trySend(MapCameraCommand.Center(initialMapCamera)) }
 
+    /**
+     * Zmienia kadr mapy, aby przybliżyć wskazane skupisko wydarzeń.
+     *
+     * @param lat szerokość geograficzna w stopniach.
+     * @param lng długość geograficzna w stopniach.
+     */
     fun selectCluster(lat: Double, lng: Double) {
         cameraCommands.trySend(MapCameraCommand.Center(MapCameraUi(lat, lng, (camera.zoom + 2f).coerceAtMost(22f))))
     }
 
+    /** Ustawia znacznik pozycji urządzenia i przesuwa kamerę do jego współrzędnych. */
     fun showLocation(location: DeviceLocation) {
         _state.update { it.copy(location = location) }
         val zoom = if (location.precise) 15f else 12f
         cameraCommands.trySend(MapCameraCommand.Center(MapCameraUi(location.lat, location.lng, zoom)))
     }
 
+    /** Usuwa znacznik pozycji urządzenia ze stanu mapy. */
     fun clearLocation() { _state.update { it.copy(location = null) } }
 }

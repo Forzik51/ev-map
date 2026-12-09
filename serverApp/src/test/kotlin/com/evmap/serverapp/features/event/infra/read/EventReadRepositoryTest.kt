@@ -18,8 +18,10 @@ import java.math.BigDecimal
 import java.sql.Timestamp
 import java.time.Instant
 
+/** Grupuje scenariusze testowe dotyczące wydarzeń, ocen, komentarzy i zdjęć. */
 class EventReadRepositoryTest {
 
+    /** Sprawdza użycie parametru identyfikatora w zapytaniu i poprawne mapowanie wiersza. */
     @Test
     fun `findViewById should use id placeholder and map response`() {
         val provider = CapturingProvider { ctx ->
@@ -49,6 +51,7 @@ class EventReadRepositoryTest {
         assertTrue(executed.sql().contains("WHERE e.id = ?"))
     }
 
+    /** Sprawdza zgłoszenie braku wydarzenia, gdy zapytanie nie zwraca wiersza. */
     @Test
     fun `findViewById should throw EventNotFoundException when row is absent`() {
         val provider = CapturingProvider { ctx ->
@@ -66,6 +69,7 @@ class EventReadRepositoryTest {
         }
     }
 
+    /** Sprawdza mapowanie nazwy lokalizacji z aliasu zapytania. */
     @Test
     fun `findAllViews should map location_name alias`() {
         val provider = CapturingProvider { ctx ->
@@ -91,6 +95,7 @@ class EventReadRepositoryTest {
         assertEquals(7, item.commentsCount)
     }
 
+    /** Sprawdza zwrócenie komentarzy z danymi paginacji. */
     @Test
     fun `findCommentsByEventId should return pageable comments`() {
         val provider = CapturingProvider { ctx ->
@@ -117,6 +122,7 @@ class EventReadRepositoryTest {
         assertEquals(10L, commentsQuery.bindings()[0])
     }
 
+    /** Sprawdza zwrócenie ocen z danymi paginacji. */
     @Test
     fun `findReactionsByEventId should return pageable reactions`() {
         val provider = CapturingProvider { ctx ->
@@ -144,9 +150,11 @@ class EventReadRepositoryTest {
         assertEquals(10L, reactionsQuery.bindings()[0])
     }
 
+    /** Buduje kontekst jOOQ zwracający kontrolowane wyniki zapytań. */
     private fun mockDsl(provider: MockDataProvider): DSLContext =
         DSL.using(MockConnection(provider), SQLDialect.POSTGRES)
 
+    /** Przygotowuje wynik zapytania z testowym wierszem wydarzenia. */
     private fun eventRowResult(id: Long, locationName: String): MockResult {
         val dsl = DSL.using(SQLDialect.POSTGRES)
         val fields = eventFields()
@@ -199,6 +207,7 @@ class EventReadRepositoryTest {
         return MockResult(1, result)
     }
 
+    /** Tworzy pusty testowy wynik zapytania o wydarzenia. */
     private fun emptyEventResult(): MockResult {
         val dsl = DSL.using(SQLDialect.POSTGRES)
         val fields = eventFields()
@@ -220,6 +229,7 @@ class EventReadRepositoryTest {
         return MockResult(0, result)
     }
 
+    /** Przygotowuje testową listę wierszy wydarzeń. */
     private fun eventsListResult(locationName: String): MockResult {
         val dsl = DSL.using(SQLDialect.POSTGRES)
         val fields = eventFields()
@@ -272,6 +282,7 @@ class EventReadRepositoryTest {
         return MockResult(1, result)
     }
 
+    /** Buduje testowy wynik zapytania składający się z komentarzy. */
     private fun commentListResult(): MockResult {
         val dsl = DSL.using(SQLDialect.POSTGRES)
         val fields = commentFields()
@@ -306,6 +317,7 @@ class EventReadRepositoryTest {
         return MockResult(1, result)
     }
 
+    /** Buduje testowy wynik zapytania zawierający oceny. */
     private fun reactionListResult(): MockResult {
         val dsl = DSL.using(SQLDialect.POSTGRES)
         val fields = reactionFields()
@@ -331,6 +343,7 @@ class EventReadRepositoryTest {
         return MockResult(1, result)
     }
 
+    /** Tworzy testowy wynik zapytania o istnienie rekordu. */
     private fun existsResult(): MockResult {
         val dsl = DSL.using(SQLDialect.POSTGRES)
         val existsField = DSL.field("exists", Int::class.java)
@@ -341,6 +354,7 @@ class EventReadRepositoryTest {
         return MockResult(1, result)
     }
 
+    /** Tworzy pusty testowy wynik zapytania o kategorie. */
     private fun emptyCategoryResult(): MockResult {
         val dsl = DSL.using(SQLDialect.POSTGRES)
         val eventIdField = DSL.field("event_id", Long::class.java)
@@ -350,6 +364,7 @@ class EventReadRepositoryTest {
         return MockResult(0, result)
     }
 
+    /** Tworzy testowy wynik zapytania z liczbą rekordów. */
     private fun countResult(total: Long): MockResult {
         val dsl = DSL.using(SQLDialect.POSTGRES)
         val countField = DSL.field("count", Long::class.java)
@@ -360,6 +375,7 @@ class EventReadRepositoryTest {
         return MockResult(1, result)
     }
 
+    /** Przygotowuje kolumny potrzebne do zbudowania testowego wiersza wydarzenia. */
     private fun eventFields(): EventFields = EventFields(
         id = DSL.field("id", Long::class.java),
         name = DSL.field("name", String::class.java),
@@ -376,6 +392,7 @@ class EventReadRepositoryTest {
         commentsCount = DSL.field("comments_count", Long::class.java),
     )
 
+    /** Przygotowuje kolumny testowego wiersza komentarza. */
     private fun commentFields(): CommentFields = CommentFields(
         id = DSL.field("id", Long::class.java),
         text = DSL.field("text", String::class.java),
@@ -386,6 +403,7 @@ class EventReadRepositoryTest {
         username = DSL.field("username", String::class.java),
     )
 
+    /** Przygotowuje kolumny testowego wyniku zapytania o oceny. */
     private fun reactionFields(): ReactionFields = ReactionFields(
         eventId = DSL.field("event_id", Long::class.java),
         userId = DSL.field("user_id", Long::class.java),
@@ -393,6 +411,12 @@ class EventReadRepositoryTest {
         username = DSL.field("username", String::class.java),
     )
 
+    /**
+     * Wiąże kolumny wyniku zapytania z polami modelu wydarzenia.
+     *
+     * @property userId identyfikator konta użytkownika.
+     * @property locationId identyfikator miejsca.
+     */
     private data class EventFields(
         val id: Field<Long>,
         val name: Field<String>,
@@ -409,6 +433,13 @@ class EventReadRepositoryTest {
         val commentsCount: Field<Long>,
     )
 
+    /**
+     * Wiąże kolumny wyniku zapytania z polami modelu wydarzenia.
+     *
+     * @property eventId identyfikator wydarzenia.
+     * @property userId identyfikator konta użytkownika.
+     * @property username nazwa użytkownika.
+     */
     private data class CommentFields(
         val id: Field<Long>,
         val text: Field<String>,
@@ -419,6 +450,13 @@ class EventReadRepositoryTest {
         val username: Field<String>,
     )
 
+    /**
+     * Wiąże kolumny wyniku zapytania z polami modelu wydarzenia.
+     *
+     * @property eventId identyfikator wydarzenia.
+     * @property userId identyfikator konta użytkownika.
+     * @property username nazwa użytkownika.
+     */
     private data class ReactionFields(
         val eventId: Field<Long>,
         val userId: Field<Long>,
@@ -426,12 +464,14 @@ class EventReadRepositoryTest {
         val username: Field<String>,
     )
 
+    /** Podstawia wyniki jOOQ i przechwytuje SQL oraz wiązania do weryfikacji testowej. */
     private class CapturingProvider(
         private val delegate: (MockExecuteContext) -> Array<MockResult>
     ) : MockDataProvider {
 
         val executed = mutableListOf<MockExecuteContext>()
 
+        /** Wykonuje instrukcję SQL na bazie wskazanej przez scenariusz testowy. */
         override fun execute(ctx: MockExecuteContext): Array<MockResult> {
             executed += ctx
             return delegate(ctx)

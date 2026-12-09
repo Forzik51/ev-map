@@ -17,6 +17,7 @@ import core.ui.model.FeedItemUi
 import feature.events.ui.components.EventCard
 
 
+/** Renderuje przykładowy strumień na potrzeby podglądu Compose. */
 @Preview(showBackground = true, widthDp = 412, heightDp = 892)
 @Composable
 private fun FeedScreenPreview() {
@@ -61,6 +62,14 @@ private fun FeedScreenPreview() {
 
 
 
+/**
+ * Wyświetla strumień wydarzeń, wyszukiwanie i nawigację aplikacji.
+ *
+ * @param query tekst wyszukiwania.
+ * @param onQueryChange akcja przekazująca nowy tekst wyszukiwania.
+ * @param onNavigate akcja przejścia do wskazanej trasy.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun FeedScreen(
     query: String,

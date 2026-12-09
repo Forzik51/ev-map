@@ -1,5 +1,10 @@
 package com.evmap.serverapp.features.chat.api.dto
 
+/**
+ * Reprezentuje podsumowanie rozmowy wraz z uczestnikami w kontrakcie API.
+ *
+ * @property userIds identyfikatory kont użytkowników.
+ */
 data class ViewChat(
     val id: Long,
     val name: String,

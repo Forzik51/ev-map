@@ -22,13 +22,23 @@ import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
 
+/** Zdarzenia gotowości, wiadomości, pisania i odczytu emitowane przez klienta czatu. */
 sealed interface ChatRealtimeEvent {
+    /** Sygnalizuje gotowość kanału rozmowy do synchronizacji. */
     data object Ready : ChatRealtimeEvent
+    /** Przenosi nową wiadomość odebraną ze strumienia rozmowy. */
     data class Message(val message: MessageDto) : ChatRealtimeEvent
+    /** Przenosi najnowszy stan pisania rozmówcy. */
     data class Typing(val event: ChatTypingDto) : ChatRealtimeEvent
+    /** Przenosi potwierdzenie odczytu wiadomości. */
     data class Read(val event: ChatReadDto) : ChatRealtimeEvent
 }
 
+/**
+ * Utrzymuje połączenie WebSocket/STOMP i przekazuje zdarzenia aktywnej rozmowy.
+ *
+ * @param baseUrl adres bazowy API.
+ */
 @Singleton
 class ChatRealtimeClient @Inject constructor(
     okHttpClient: OkHttpClient,
@@ -42,12 +52,18 @@ class ChatRealtimeClient @Inject constructor(
     private val typingAdapter = moshi.adapter(ChatTypingDto::class.java)
     private val readAdapter = moshi.adapter(ChatReadDto::class.java)
 
+    /**
+     * Nawiązuje połączenie bieżącej rozmowy i udostępnia strumień zdarzeń.
+     *
+     * @param chatId identyfikator rozmowy.
+     */
     fun connect(chatId: Long, typing: Flow<Boolean>): Flow<ChatRealtimeEvent> = callbackFlow {
         val ready = AtomicBoolean(false)
         val pending = StringBuilder()
         val ownId = tokenStore.session()?.userId
         val request = Request.Builder().url(url).header("Sec-WebSocket-Protocol", "v12.stomp").build()
         val socket = client.newWebSocket(request, object : WebSocketListener() {
+            /** Rozpoczyna uzgadnianie połączenia STOMP przez nowo otwarty WebSocket. */
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 val token = tokenStore.accessToken()
                 if (token.isNullOrBlank()) {
@@ -57,6 +73,7 @@ class ChatRealtimeClient @Inject constructor(
                 webSocket.send("CONNECT\naccept-version:1.2\nheart-beat:0,0\nAuthorization:Bearer $token\n\n$END")
             }
 
+            /** Rozpoznaje ramki STOMP i przekazuje stan gotowości lub zdarzenia rozmowy do strumienia. */
             override fun onMessage(webSocket: WebSocket, text: String) {
                 pending.append(text)
                 while (true) {
@@ -97,18 +114,22 @@ class ChatRealtimeClient @Inject constructor(
                 if (pending.length > 1_048_576) channel.close(IOException("Invalid chat frame"))
             }
 
+            /** Dostarcza zdekodowane zdarzenie rozmowy do strumienia klienta. */
             private fun emit(event: ChatRealtimeEvent) {
                 if (trySend(event).isFailure) channel.close(IOException("The chat connection needs to resync."))
             }
 
+            /** Potwierdza rozpoczęte zamknięcie połączenia z kodem i powodem otrzymanym od rozmówcy. */
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 webSocket.close(1000, null)
             }
 
+            /** Zamyka strumień zdarzeń po zamknięciu połączenia WebSocket. */
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 channel.close(IOException("The chat connection closed."))
             }
 
+            /** Przekazuje błąd transportu i kończy strumień zdarzeń. */
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 response?.close()
                 channel.close(t)
@@ -128,9 +149,15 @@ class ChatRealtimeClient @Inject constructor(
         }
     }
 
+    /**
+     * Wysyła stan pisania do uczestników rozmowy.
+     *
+     * @param chatId identyfikator rozmowy.
+     */
     private fun WebSocket.sendTyping(chatId: Long, typing: Boolean) =
         send("SEND\ndestination:/app/chats/$chatId/typing\ncontent-type:application/json\n\n{\"typing\":$typing}$END")
 
+    /** Przechowuje deklaracje powiązane z typem [ChatRealtimeClient]. */
     private companion object {
         const val END = "\u0000"
     }

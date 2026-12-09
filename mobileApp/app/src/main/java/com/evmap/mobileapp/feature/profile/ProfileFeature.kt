@@ -15,9 +15,16 @@ import feature.chat.ChatFeature
 import feature.profile.ui.ProfileScreen
 import feature.saved.SavedFeature
 
+/** Rejestruje trasy Androida dla profilu i relacji obserwowania i wiąże je z ekranami. */
 object ProfileFeature : FeatureEntry {
     override val route = "profile"
 
+    /**
+     * Dodaje miejsca docelowe modułu do przekazanego grafu nawigacji.
+     *
+     * @param onNavigateToRoute akcja otwarcia trasy przekazanej przez moduł.
+     * @param onNavigateUp akcja powrotu w grafie nawigacji.
+     */
     override fun registerGraph(
         navGraphBuilder: NavGraphBuilder,
         onNavigateToRoute: (String) -> Unit,

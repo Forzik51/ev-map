@@ -28,22 +28,26 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+/** Grupuje scenariusze testowe dotyczące danych przestrzennych wydarzeń. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val api = FakeMapApi()
     private lateinit var model: MapViewModel
 
+    /** Przygotowuje zależności i stan przed każdym testem danych przestrzennych wydarzeń. */
     @Before fun setup() {
         Dispatchers.setMain(dispatcher)
         model = MapViewModel(SavedStateHandle(), MapRepository(api))
     }
 
+    /** Usuwa skutki testu i przywraca ustawienia użyte podczas przygotowania. */
     @After fun cleanup() {
         model.viewModelScope.cancel()
         Dispatchers.resetMain()
     }
 
+    /** Sprawdza podział obszaru przy południku 180° i deduplikację identyfikatorów wyników. */
     @Test fun splitsDatelineBoundsAndDeduplicatesEventIds() = runTest(dispatcher) {
         val visible = MapViewport(10.0, 175.0, 20.0, -175.0, 12)
         model.cameraStopped(camera(12), visible)
@@ -55,6 +59,7 @@ class MapViewModelTest {
         assertEquals(listOf(-180.0 to 180.0), visible.copy(west = -185.0, east = 185.0).apiBounds().map { it.west to it.east })
     }
 
+    /** Sprawdza zmianę trybu po przekroczeniu progu zbliżenia i pominięcie starszej odpowiedzi. */
     @Test fun crossesZoomThresholdAndIgnoresOutdatedViewportResponse() = runTest(dispatcher) {
         val lateClusters = CompletableDeferred<List<MapClusterDto>>()
         api.loadClusters = { withContext(NonCancellable) { lateClusters.await() } }
@@ -72,6 +77,7 @@ class MapViewModelTest {
         assertEquals("1", model.state.value.pins.single().id)
     }
 
+    /** Sprawdza odroczenie wyszukiwania oraz powrót do danych widocznego obszaru po wyczyszczeniu zapytania. */
     @Test fun debouncesSearchAndClearingItLoadsVisibleBoundsAgain() = runTest(dispatcher) {
         val visible = MapViewport(51.0, 20.0, 53.0, 22.0, 12)
         model.cameraStopped(camera(12), visible)
@@ -94,33 +100,87 @@ class MapViewModelTest {
         assertEquals(2, api.bounds.size)
     }
 
+    /**
+     * Tworzy zadaną pozycję kamery do testowania zmiany obszaru mapy.
+     *
+     * @param zoom poziom zbliżenia mapy.
+     */
     private fun camera(zoom: Int) = MapCameraUi(52.0, 21.0, zoom.toFloat())
 
+    /** Kontrakt Retrofit określający żądania HTTP dla danych przestrzennych wydarzeń. */
     private class FakeMapApi : MapApi {
         val bounds = mutableListOf<Pair<Double, Double>>()
         val clusterZooms = mutableListOf<Int>()
         val searches = mutableListOf<String>()
         var loadClusters: suspend () -> List<MapClusterDto> = { emptyList() }
 
+        /**
+         * Pobiera wydarzenia z sąsiedztwa wyrażonego promieniem w metrach.
+         *
+         * @param lat szerokość geograficzna w stopniach.
+         * @param lng długość geograficzna w stopniach.
+         * @param radiusMeters promień wyszukiwania w metrach.
+         * @param limit maksymalna liczba zwracanych elementów.
+         * @param categoryIds identyfikatory kategorii używane do filtrowania.
+         * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+         */
         override suspend fun nearby(lat: Double, lng: Double, radiusMeters: Double?, limit: Int?, categoryIds: List<Long>?, tags: List<String>?) = error("Unexpected nearby request")
 
+        /**
+         * Pobiera wydarzenia przecinające zadany obszar geograficzny.
+         *
+         * @param minLat południowa granica szerokości geograficznej w stopniach.
+         * @param minLng zachodnia granica długości geograficznej w stopniach.
+         * @param maxLat północna granica szerokości geograficznej w stopniach.
+         * @param maxLng wschodnia granica długości geograficznej w stopniach.
+         * @param limit maksymalna liczba zwracanych elementów.
+         * @param categoryIds identyfikatory kategorii używane do filtrowania.
+         * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+         */
         override suspend fun bounds(minLat: Double, minLng: Double, maxLat: Double, maxLng: Double, limit: Int?, categoryIds: List<Long>?, tags: List<String>?): List<MapEventItemDto> {
             bounds += minLng to maxLng
             return listOf(event("Viewport event"))
         }
 
+        /**
+         * Pobiera zagregowane punkty i liczebności wydarzeń w obszarze mapy.
+         *
+         * @param minLat południowa granica szerokości geograficznej w stopniach.
+         * @param minLng zachodnia granica długości geograficznej w stopniach.
+         * @param maxLat północna granica szerokości geograficznej w stopniach.
+         * @param maxLng wschodnia granica długości geograficznej w stopniach.
+         * @param zoom poziom zbliżenia mapy.
+         * @param categoryIds identyfikatory kategorii używane do filtrowania.
+         * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+         */
         override suspend fun clusters(minLat: Double, minLng: Double, maxLat: Double, maxLng: Double, zoom: Int, categoryIds: List<Long>?, tags: List<String>?): List<MapClusterDto> {
             clusterZooms += zoom
             return loadClusters()
         }
 
+        /**
+         * Odczytuje dane wskazanego zasobu mapy.
+         *
+         * @param eventId identyfikator wydarzenia.
+         */
         override suspend fun details(eventId: Long) = error("Unexpected detail request")
 
+        /**
+         * Wyszukuje dane mapy pasujące do zapytania.
+         *
+         * @param query tekst wyszukiwania.
+         * @param lat szerokość geograficzna w stopniach.
+         * @param lng długość geograficzna w stopniach.
+         * @param limit maksymalna liczba zwracanych elementów.
+         * @param categoryIds identyfikatory kategorii używane do filtrowania.
+         * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+         */
         override suspend fun search(query: String, lat: Double?, lng: Double?, limit: Int?, categoryIds: List<Long>?, tags: List<String>?): List<MapEventItemDto> {
             searches += query
             return listOf(event(query))
         }
 
+        /** Buduje przykładową pozycję wydarzenia zwracaną przez zastępcze API mapy. */
         private fun event(name: String) = MapEventItemDto(
             1, name, null, "POINT", MapPointDto(52.0, 21.0), null, null, 0.0, 0, emptyList(),
         )

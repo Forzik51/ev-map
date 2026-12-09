@@ -13,6 +13,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 
+/**
+ * Wyświetla wspólne pole tekstowe z etykietą, walidacją i konfiguracją klawiatury.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun AppTextField(
     value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier,
@@ -44,6 +49,12 @@ fun AppTextField(
     )
 }
 
+/**
+ * Wyświetla główną akcję z zawartością i stanem dostępności przekazanymi przez ekran.
+ *
+ * @param onClick akcja wykonywana po naciśnięciu elementu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun AppButton(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
@@ -56,6 +67,12 @@ fun AppButton(
         border, contentPadding, interactionSource, content)
 }
 
+/**
+ * Wyświetla obramowaną akcję drugorzędną zgodną z motywem.
+ *
+ * @param onClick akcja wykonywana po naciśnięciu elementu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun AppOutlinedButton(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,

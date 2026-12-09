@@ -11,6 +11,13 @@ import androidx.compose.ui.unit.dp
 import com.evmap.mobileapp.R
 import core.ui.components.*
 
+/**
+ * Prezentuje ustawienia profilu i sesji oraz dostęp do funkcji administracyjnych.
+ *
+ * @param onNavigate akcja przejścia do wskazanej trasy.
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(

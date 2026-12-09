@@ -33,6 +33,7 @@ import core.ui.components.ChipsFlowRow
 import feature.explore.ExploreFilters
 import feature.explore.ExploreSort
 
+/** Wyświetla robocze filtry wyników i akcje ich zastosowania albo zamknięcia. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExploreFilterSheet(
@@ -78,6 +79,7 @@ fun ExploreFilterSheet(
     }
 }
 
+/** Wyświetla listę dostępnych wartości pojedynczego filtra. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun <T> FilterDropdown(

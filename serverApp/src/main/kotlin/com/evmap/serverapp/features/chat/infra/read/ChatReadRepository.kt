@@ -15,12 +15,25 @@ import org.springframework.web.server.ResponseStatusException
 import java.sql.Timestamp
 import java.time.OffsetDateTime
 
+/** Buduje zapytania odczytu i mapuje odpowiedzi dotyczące rozmów i wiadomości. */
 @Repository
 class ChatReadRepository(
     private val dsl: DSLContext
 ) {
+    /**
+     * Pobiera kolekcję rozmów i wiadomości powiązaną ze wskazanym użytkownikiem.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     fun findByUserId(userId: Long): List<ViewChat> = memberChats(userId)
 
+    /**
+     * Odczytuje rozmowy z uwzględnieniem członkostwa i warunków widoczności.
+     *
+     * @param userId identyfikator konta użytkownika.
+     * @param chatId identyfikator rozmowy.
+     * @param query tekst wyszukiwania.
+     */
     private fun memberChats(userId: Long, chatId: Long? = null, query: String? = null): List<ViewChat> =
         dsl.fetch(
             """
@@ -50,6 +63,7 @@ class ChatReadRepository(
                   AND (last_read.id IS NULL OR (m.sent_at, m.id) > (last_read.sent_at, last_read.id))
             ) unread ON true
             WHERE uc.user_id = ?
+            ${if (chatId == null) "AND uc.hidden_at IS NULL" else ""}
             ${if (chatId != null) "AND c.id = ?" else ""}
             ${if (query != null) "AND COALESCE(peer.username, c.name) ILIKE ?" else ""}
             ORDER BY latest.sent_at DESC NULLS LAST, c.id
@@ -63,6 +77,7 @@ class ChatReadRepository(
             )
         }
 
+    /** Pobiera zestawienie rozmów i wiadomości dostępne w tym punkcie odczytu. */
     fun findAll(): List<ViewChat> =
         dsl.fetch(
             """
@@ -79,11 +94,26 @@ class ChatReadRepository(
             """.trimIndent()
         ).map { toViewChat(it) }
 
+    /**
+     * Odczytuje dane wskazanego zasobu rozmowy.
+     *
+     * @param chatId identyfikator rozmowy.
+     * @param userId identyfikator konta użytkownika.
+     */
     fun findById(chatId: Long, userId: Long): ViewChat {
         requireMember(chatId, userId)
         return memberChats(userId, chatId = chatId).singleOrNull() ?: throw ChatAccessDeniedException(chatId)
     }
 
+    /**
+     * Odczytuje historię rozmowy z użyciem opcjonalnych kursorów wiadomości.
+     *
+     * @param chatId identyfikator rozmowy.
+     * @param userId identyfikator konta użytkownika.
+     * @param beforeId opcjonalny kursor wiadomości, przed którą pobierana jest historia.
+     * @param afterId opcjonalny kursor wiadomości, po której pobierana jest historia.
+     * @param limit maksymalna liczba zwracanych elementów.
+     */
     fun findMessages(chatId: Long, userId: Long, beforeId: Long?, afterId: Long?, limit: Int): List<ViewMessage> {
         requireMember(chatId, userId)
         require(beforeId == null || afterId == null) { "Use one message cursor per request" }
@@ -124,8 +154,21 @@ class ChatReadRepository(
         return (if (afterId != null) rows else rows.reversed()).map { toViewMessage(it) }
     }
 
+    /**
+     * Wyszukuje dostępne dla użytkownika rozmowy pasujące do podanego tekstu.
+     *
+     * @param query tekst wyszukiwania.
+     * @param userId identyfikator konta użytkownika.
+     */
     fun searchByAllChats(query: String, userId: Long): List<ViewChat> = memberChats(userId, query = query)
 
+    /**
+     * Wyszukuje treść w wiadomościach wskazanej rozmowy po sprawdzeniu członkostwa.
+     *
+     * @param chatId identyfikator rozmowy.
+     * @param query tekst wyszukiwania.
+     * @param userId identyfikator konta użytkownika.
+     */
     fun searchByChat(chatId: Long, query: String, userId: Long): List<String> {
         requireMember(chatId, userId)
         return dsl.fetch(
@@ -141,6 +184,12 @@ class ChatReadRepository(
         ).map { it.get("text", String::class.java) ?: "" }
     }
 
+    /**
+     * Odczytuje kursory odczytu uczestników rozmowy.
+     *
+     * @param chatId identyfikator rozmowy.
+     * @param userId identyfikator konta użytkownika.
+     */
     fun findReadStates(chatId: Long, userId: Long): List<ViewReadEvent> {
         requireMember(chatId, userId)
         return dsl.fetch(
@@ -152,6 +201,12 @@ class ChatReadRepository(
             row.get("sent_at", OffsetDateTime::class.java)!!.toInstant().toString()) }
     }
 
+    /**
+     * Odczytuje załącznik po sprawdzeniu dostępu do rozmowy.
+     *
+     * @param chatId identyfikator rozmowy.
+     * @param userId identyfikator konta użytkownika.
+     */
     fun findAttachment(chatId: Long, userId: Long, attachmentId: Long): ChatAttachment {
         requireMember(chatId, userId)
         val row = dsl.fetchOne(
@@ -167,16 +222,33 @@ class ChatReadRepository(
             row.get("duration_ms", Long::class.javaObjectType))
     }
 
+    /**
+     * Weryfikuje istnienie rozmowy i członkostwo użytkownika.
+     *
+     * @param chatId identyfikator rozmowy.
+     * @param userId identyfikator konta użytkownika.
+     */
     fun requireMember(chatId: Long, userId: Long) {
         ensureChatExists(chatId)
         ensureMember(chatId, userId)
     }
 
+    /**
+     * Sprawdza istnienie rozmowy przed wykonaniem operacji.
+     *
+     * @param chatId identyfikator rozmowy.
+     */
     private fun ensureChatExists(chatId: Long) {
         val exists = dsl.fetchOne("SELECT 1 FROM chat WHERE id = ?", chatId) != null
         if (!exists) throw ChatNotFoundException(chatId)
     }
 
+    /**
+     * Sprawdza członkostwo użytkownika w rozmowie.
+     *
+     * @param chatId identyfikator rozmowy.
+     * @param userId identyfikator konta użytkownika.
+     */
     private fun ensureMember(chatId: Long, userId: Long) {
         val exists = dsl.fetchOne(
             "SELECT 1 FROM user_chat WHERE chat_id = ? AND user_id = ?",
@@ -186,6 +258,7 @@ class ChatReadRepository(
         if (!exists) throw ChatAccessDeniedException(chatId)
     }
 
+    /** Odwzorowuje wiersz rozmowy i metadane uczestników na widok API. */
     private fun toViewChat(record: org.jooq.Record): ViewChat {
         val lastMessageTs = record.get("last_message_at", Timestamp::class.java)
         return ViewChat(
@@ -197,6 +270,7 @@ class ChatReadRepository(
         )
     }
 
+    /** Odczytuje identyfikatory uczestników z wyniku zapytania rozmowy. */
     private fun extractUserIds(record: org.jooq.Record): List<Long> {
         val raw = record.get("user_ids")
         return when (raw) {
@@ -208,6 +282,7 @@ class ChatReadRepository(
         }
     }
 
+    /** Odwzorowuje wiersz wiadomości i załącznika w odpowiedzi API. */
     private fun toViewMessage(record: org.jooq.Record): ViewMessage {
         val sentAt = requireNotNull(record.get("sent_at", Timestamp::class.java)) {
             "sent_at is null for message row"
@@ -224,6 +299,7 @@ class ChatReadRepository(
     }
 }
 
+/** Mapuje dane załącznika na metadane odczytu API. */
 internal fun Record.toViewAttachment(): ViewAttachment? {
     val id = get("attachment_id", Long::class.javaObjectType) ?: return null
     return ViewAttachment(id, get("kind", String::class.java)!!, get("file_name", String::class.java)!!,

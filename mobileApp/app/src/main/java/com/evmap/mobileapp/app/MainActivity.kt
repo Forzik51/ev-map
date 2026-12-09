@@ -24,16 +24,19 @@ import javax.inject.Inject
 import core.designsystem.AppTheme
 import core.designsystem.EveningColors
 
+/** Tworzy ekran i graf nawigacji odpowiedni dla bieżącego stanu sesji Androida. */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var tokenStore: TokenStore
 
+    /** Ustawia angielską lokalizację zasobów używanych przez aktywność. */
     override fun attachBaseContext(newBase: Context) {
         val configuration = Configuration(newBase.resources.configuration)
         configuration.setLocale(Locale.ENGLISH)
         super.attachBaseContext(newBase.createConfigurationContext(configuration))
     }
 
+    /** Inicjuje ekran i obserwację sesji po utworzeniu aktywności. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(

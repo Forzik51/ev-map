@@ -13,6 +13,11 @@ import java.time.OffsetDateTime
 import java.util.Locale
 import java.util.UUID
 
+/**
+ * Prowadzi proces od żądania kodu do jednorazowej zmiany hasła i odwołania wcześniejszych sesji.
+ *
+ * @property clock źródło czasu używane do ustalenia ważności i granic okien.
+ */
 @Service
 class PasswordResetService(
     private val repository: PasswordResetRepository,
@@ -23,6 +28,12 @@ class PasswordResetService(
     private val clock: Clock,
     private val events: ApplicationEventPublisher,
 ) {
+    /**
+     * Stosuje limity odzyskiwania, przygotowuje żądanie kodu i przekazuje jego wiadomość do trwałej kolejki dla
+     * istniejącego konta.
+     *
+     * @param clientIp adres IP przypisany żądaniu przez serwer.
+     */
     @Transactional
     fun forgot(request: ForgotPasswordRequest, clientIp: String): ForgotPasswordResponse {
         val now = OffsetDateTime.now(clock)
@@ -42,6 +53,7 @@ class PasswordResetService(
         return ForgotPasswordResponse(id, properties.resendCooldown.seconds)
     }
 
+    /** Sprawdza ważność i dopasowanie kodu, rejestruje próby i przy powodzeniu wydaje jednorazowe uprawnienie. */
     // Persist failed attempts even though the API returns an error.
     @Transactional(noRollbackFor = [InvalidPasswordResetCode::class])
     fun verify(request: VerifyPasswordCodeRequest): VerifyPasswordCodeResponse {
@@ -58,6 +70,7 @@ class PasswordResetService(
         return VerifyPasswordCodeResponse(token, properties.resetTokenTtl.seconds)
     }
 
+    /** Zużywa poprawne uprawnienie, zastępuje hasło i odwołuje poprzednie sesje konta. */
     @Transactional
     fun reset(request: ResetPasswordRequest) {
         val hash = crypto.tokenHash(request.resetToken)

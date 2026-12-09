@@ -13,12 +13,14 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
+/** Realizuje trwały zapis wydarzeń i ich danych powiązanych w bazie PostgreSQL. */
 @Repository
 class EventRepositoryAdapter(
     private val jpa: SpringDataEventJpa,
     private val dsl: DSLContext,
     private val fileStorageService: FileStorageService,
 ) : EventRepositoryPort {
+    /** Zapisuje dane wydarzenia. */
     @Transactional
     override fun save(event: Event): Long {
         ensureLocation(event.locationId)
@@ -40,6 +42,11 @@ class EventRepositoryAdapter(
         return eventId
     }
 
+    /**
+     * Aktualizuje dane wydarzenia.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     @Transactional
     override fun update(eventId: Long, event: Event) {
         ensureLocation(event.locationId)
@@ -67,6 +74,11 @@ class EventRepositoryAdapter(
         replaceTags(eventId,event.tags)
     }
 
+    /**
+     * Usuwa wskazany zapis wydarzenia.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     @Transactional
     override fun delete(eventId: Long) {
         if (dsl.fetchOne("SELECT id FROM event WHERE id = ? FOR UPDATE", eventId) == null) {
@@ -102,6 +114,12 @@ class EventRepositoryAdapter(
         fileStorageService.deleteAfterCommit(photoPaths)
     }
 
+    /**
+     * Zapisuje komentarz powiązany z wydarzeniem i jego autorem.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param userId identyfikator konta użytkownika.
+     */
     override fun addComment(eventId: Long, userId: Long, comment: String) {
         ensureEventExists(eventId)
         dsl.execute(
@@ -117,6 +135,12 @@ class EventRepositoryAdapter(
         )
     }
 
+    /**
+     * Zapisuje lub aktualizuje ocenę wydarzenia użytkownika.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param userId identyfikator konta użytkownika.
+     */
     override fun addReaction(eventId: Long, userId: Long, reaction: String) {
         ensureEventExists(eventId)
         val rating = parseReaction(reaction)
@@ -133,6 +157,12 @@ class EventRepositoryAdapter(
         )
     }
 
+    /**
+     * Rejestruje udostępnienie wydarzenia przez użytkownika.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param userId identyfikator konta użytkownika.
+     */
     override fun addShare(eventId: Long, userId: Long) {
         ensureEventExists(eventId)
         dsl.execute(
@@ -146,14 +176,27 @@ class EventRepositoryAdapter(
         )
     }
 
+    /**
+     * Cofa udostępnienie wydarzenia przez użytkownika.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param userId identyfikator konta użytkownika.
+     */
     override fun removeShare(eventId: Long, userId: Long) {
         ensureEventExists(eventId)
         dsl.execute("DELETE FROM repost WHERE event_id = ? AND user_id = ?", eventId, userId)
     }
 
+    /** Weryfikuje, czy wskazane miejsce istnieje przed zapisaniem wydarzenia. */
     private fun ensureLocation(id: Long) {
         if (dsl.fetchOne("SELECT 1 FROM location WHERE id=?",id) == null) throw com.evmap.serverapp.shared.api.FormValidationException(mapOf("locationId" to "Виберіть наявне місце"))
     }
+    /**
+     * Zastępuje tagi wydarzenia i zapisuje nowe etykiety, jeśli są potrzebne.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     private fun replaceTags(eventId: Long, tags: List<String>) {
         dsl.execute("DELETE FROM event_tag WHERE event_id=?",eventId)
         tags.distinctBy { com.evmap.serverapp.features.event.application.normalizedTag(it) }.forEach { name ->
@@ -163,11 +206,17 @@ class EventRepositoryAdapter(
         }
     }
 
+    /**
+     * Sprawdza istnienie wydarzenia przed odczytem lub zapisem danych zależnych.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     private fun ensureEventExists(eventId: Long) {
         val exists = dsl.fetchOne("SELECT 1 FROM event WHERE id = ?", eventId) != null
         if (!exists) throw EventNotFoundException(eventId)
     }
 
+    /** Przekształca wartość oceny przekazaną z API i sprawdza jej zakres. */
     private fun parseReaction(reaction: String): BigDecimal {
         val normalized = reaction.trim().lowercase()
         val score = normalized.toBigDecimalOrNull()
@@ -182,6 +231,11 @@ class EventRepositoryAdapter(
         return score.setScale(1, RoundingMode.HALF_UP)
     }
 
+    /**
+     * Zastępuje przypisania kategorii wydarzenia przekazanym zestawem.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     private fun replaceEventCategories(eventId: Long, rawCategoryIds: List<Long>) {
         val categoryIds = rawCategoryIds.distinct()
         if (categoryIds.isEmpty()) {
@@ -202,6 +256,11 @@ class EventRepositoryAdapter(
         }
     }
 
+    /**
+     * Sprawdza, czy podane identyfikatory wskazują istniejące kategorie.
+     *
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     */
     private fun ensureCategoriesExist(categoryIds: List<Long>) {
         val placeholders = categoryIds.joinToString(",") { "?" }
         val sql = """
@@ -219,5 +278,6 @@ class EventRepositoryAdapter(
         }
     }
 
+    /** Przelicza zapisaną chwilę na czas z przesunięciem UTC. */
     private fun Instant.toOffsetDateTimeUtc(): OffsetDateTime = atOffset(ZoneOffset.UTC)
 }

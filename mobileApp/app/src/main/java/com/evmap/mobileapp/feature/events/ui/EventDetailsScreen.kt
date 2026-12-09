@@ -62,6 +62,13 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
+/**
+ * Wyświetla szczegóły wydarzenia, zdjęcia, oceny, komentarze i akcje zależne od uprawnień.
+ *
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ * @param onSave akcja zapisu wybranej pozycji lub bieżącego formularza.
+ * @param onNavigate akcja przejścia do wskazanej trasy.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventDetailsScreen(
@@ -107,7 +114,8 @@ fun EventDetailsScreen(
                             AppIcon(AppSymbol.Bookmark, stringResource(R.string.form_save_event_cf926c))
                         }
                         IconButton(onClick = viewModel::share, enabled = !state.sharing && !state.deleting) {
-                            Icon(Icons.Default.Share, contentDescription = stringResource(R.string.form_share_event_a02bc0))
+                            Icon(Icons.Default.Share, contentDescription = if (event.myShared) "Undo repost" else "Repost",
+                                tint = if (event.myShared) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                         }
                         IconButton(onClick = onReport, enabled = !state.deleting) {
                             Icon(Icons.Default.Report, contentDescription = stringResource(R.string.form_report_event_4b44fc))
@@ -176,7 +184,7 @@ fun EventDetailsScreen(
                                 }
                             }
                         }
-                        Text("${event.repostsCount} shares", style = MaterialTheme.typography.bodySmall)
+                        Text("${event.repostsCount} reposts", style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = { onNavigate("profile/${event.userId}") }) {
                             AppIcon(AppSymbol.Profile)
                             Text(stringResource(R.string.ui_view_organiser_profile_a73b0), Modifier.padding(start = Spacing.s))
@@ -251,6 +259,7 @@ fun EventDetailsScreen(
     }
 }
 
+/** Prezentuje ocenę wydarzenia i pozwala przekazać zmianę oceny użytkownika. */
 @Composable
 private fun RatingSection(average: Double?, count: Int, selected: Double?, enabled: Boolean, onRate: (Int) -> Unit) {
     Text(
@@ -272,6 +281,7 @@ private fun RatingSection(average: Double?, count: Int, selected: Double?, enabl
     }
 }
 
+/** Przedstawia autora, treść i datę komentarza do wydarzenia. */
 @Composable
 private fun CommentRow(comment: EventCommentDto) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -283,6 +293,7 @@ private fun CommentRow(comment: EventCommentDto) {
     }
 }
 
+/** Formatuje znacznik czasu rozpoczęcia wydarzenia do wyświetlenia. */
 internal fun String?.displayDateTime(): String = runCatching {
     Instant.parse(this).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withLocale(java.util.Locale.ENGLISH))
 }.getOrDefault(this ?: "Date to be announced")

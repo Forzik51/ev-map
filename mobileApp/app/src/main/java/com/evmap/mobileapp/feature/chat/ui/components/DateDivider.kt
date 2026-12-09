@@ -8,6 +8,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import core.designsystem.Spacing
 
+/**
+ * Oddziela wiadomości pochodzące z różnych dni.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun DateDivider(
     text: String,

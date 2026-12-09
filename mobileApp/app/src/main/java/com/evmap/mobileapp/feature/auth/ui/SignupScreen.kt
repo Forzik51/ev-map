@@ -28,6 +28,13 @@ import core.ui.components.PhoneTextField
 import core.ui.components.PrimaryButton
 import core.ui.components.TextLink
 
+/**
+ * Wyświetla pola rejestracji i błędy walidacji.
+ *
+ * @param email adres poczty elektronicznej konta.
+ * @param username nazwa użytkownika.
+ * @param password hasło przekazywane w celu weryfikacji danych konta.
+ */
 @Preview(showBackground = true)
 @Composable
 fun SignupScreen(

@@ -10,6 +10,11 @@ import com.evmap.mobileapp.R
 import core.ui.components.AppIcon
 import core.ui.components.AppSymbol
 
+/**
+ * Przełącza prezentację wydarzeń pomiędzy listą a siatką.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun ProfileViewToggle(isGrid: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier,
     title: String = stringResource(R.string.events_heading)) {

@@ -12,10 +12,12 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Named
 
+/** Odnawia sesję po odrzuceniu tokenu dostępu i chroni aktualne logowanie przed spóźnioną odpowiedzią. */
 class TokenRefreshAuthenticator @Inject constructor(
     private val tokenStore: TokenStore,
     @Named("refreshAuthApi") private val authApi: AuthApi,
 ) : Authenticator {
+    /** Próbuje odnowić ważną lokalnie sesję po odpowiedzi wymagającej ponownego uwierzytelnienia. */
     override fun authenticate(route: Route?, response: Response): Request? {
         if (responseCount(response) >= MAX_AUTH_ATTEMPTS) return null
         val requestLogin = response.request.tag(UUID::class.java) ?: return null
@@ -42,11 +44,13 @@ class TokenRefreshAuthenticator @Inject constructor(
         }
     }
 
+    /** Dołącza nagłówek autoryzacji żądania z podanym tokenem. */
     private fun Request.withBearer(token: String): Request =
         newBuilder()
             .header("Authorization", "Bearer $token")
             .build()
 
+    /** Odczytuje liczbę operacji potwierdzonych w odpowiedzi. */
     private fun responseCount(response: Response): Int {
         var count = 1
         var priorResponse = response.priorResponse
@@ -57,6 +61,7 @@ class TokenRefreshAuthenticator @Inject constructor(
         return count
     }
 
+    /** Przechowuje deklaracje powiązane z typem [TokenRefreshAuthenticator]. */
     private companion object {
         const val MAX_AUTH_ATTEMPTS = 2
     }

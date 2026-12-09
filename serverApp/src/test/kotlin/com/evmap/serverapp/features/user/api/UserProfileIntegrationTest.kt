@@ -33,6 +33,7 @@ import java.util.UUID
 import java.util.concurrent.ThreadLocalRandom
 import javax.imageio.ImageIO
 
+/** Grupuje scenariusze testowe dotyczące kont, profili i relacji obserwowania. */
 @EnabledIfEnvironmentVariable(named = "EVMAP_TEST_DB_URL", matches = ".+")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class UserProfileIntegrationTest {
@@ -46,9 +47,50 @@ class UserProfileIntegrationTest {
     private val client = HttpClient.newHttpClient()
     private val password = "profile test password"
 
+    /** Sprawdza ograniczenie publicznego profilu przy zachowaniu kontaktów na trasie własnego konta. */
+    @Test
+    fun `public profiles omit contact details while me retains the private profile`() {
+        val owner = account()
+        val viewer = account()
+        for (token in listOf(owner.token, viewer.token)) {
+            val profile = body(request("GET", "/api/users/${owner.id}", token), 200)
+            for (field in listOf("email", "phone", "birthdate")) assertFalse(profile.has(field), field)
+            assertEquals(owner.username, profile["username"].asText())
+        }
+        val directory = body(request("GET", "/api/users", viewer.token), 200)
+        for (profile in directory) {
+            for (field in listOf("email", "phone", "birthdate")) assertFalse(profile.has(field), field)
+        }
+        val privateProfile = body(request("GET", "/api/users/me", owner.token), 200)
+        assertEquals(owner.email, privateProfile["email"].asText())
+        assertEquals(owner.phone, privateProfile["phone"].asText())
+        assertEquals("1990-01-01", privateProfile["birthdate"].asText())
+        assertEquals(401, request("GET", "/api/users/${owner.id}").statusCode())
+    }
+
+    /** Sprawdza, że inny użytkownik nie może wyliczyć nazw list ani odczytać prywatnej listy. */
+    @Test
+    fun `private list names cannot be enumerated or accessed by another user`() {
+        val owner = account()
+        val viewer = account()
+        val listId = body(request("POST", "/api/lists", owner.token, mapOf("name" to "Private fixture")), 201).asLong()
+        assertEquals(401, request("GET", "/api/lists").statusCode())
+        assertEquals(403, request("GET", "/api/lists", viewer.token).statusCode())
+        assertEquals(403, request("GET", "/api/lists/$listId", viewer.token).statusCode())
+        assertEquals(403, request("GET", "/api/lists/$listId/events", viewer.token).statusCode())
+        assertEquals(403, request("GET", "/api/lists/users/${owner.id}", viewer.token).statusCode())
+        assertTrue(body(request("GET", "/api/lists/me", viewer.token), 200).none { it["id"].asLong() == listId })
+        assertTrue(body(request("GET", "/api/lists/me", owner.token), 200).any { it["id"].asLong() == listId })
+        db.execute("UPDATE app_user SET role = 'ADMIN' WHERE id = ?", viewer.id)
+        val adminToken = body(login(viewer.username), 200)["accessToken"].asText()
+        assertTrue(body(request("GET", "/api/lists", adminToken), 200).any { it["id"].asLong() == listId })
+    }
+
+    /** Przechowuje deklaracje powiązane z typem [UserProfileIntegrationTest]. */
     companion object {
         @TempDir @JvmField var mediaRoot: Path? = null
 
+        /** Rejestruje konkretne ustawienia wymagane przez środowisko testowe. */
         @JvmStatic @DynamicPropertySource
         fun properties(registry: DynamicPropertyRegistry) {
             PasswordResetIntegrationTest.database(registry)
@@ -56,6 +98,7 @@ class UserProfileIntegrationTest {
         }
     }
 
+    /** Sprawdza aktualizację edytowalnych pól profilu oraz logowanie przy użyciu nowej nazwy. */
     @Test
     fun `profile updates all editable fields and the renamed user can sign in`() {
         val user = account()
@@ -77,6 +120,7 @@ class UserProfileIntegrationTest {
         assertEquals("", result["pageDescription"].asText())
     }
 
+    /** Sprawdza przypisanie błędów walidacji i konfliktów do pól oraz zachowanie pierwotnego profilu. */
     @Test
     fun `validation and identity conflicts are field specific and leave profile unchanged`() {
         val user = account()
@@ -93,6 +137,7 @@ class UserProfileIntegrationTest {
         assertEquals(before, body(request("GET", "/api/users/me", user.token), 200))
     }
 
+    /** Sprawdza uprawnienia do zmiany zdjęcia, zachowanie plików po wycofaniu i odświeżenie list relacji. */
     @Test
     fun `avatar changes check ownership preserve files on rollback and update follow lists`() {
         val user = account()
@@ -136,8 +181,15 @@ class UserProfileIntegrationTest {
         assertTrue(body(request("GET", "/api/users/${follower.id}/following", follower.token), 200).single()["path"].isNull)
     }
 
+    /**
+     * Dane konta używanego do wywołań HTTP w teście integracyjnym.
+     *
+     * @property username nazwa użytkownika.
+     * @property email adres poczty elektronicznej konta.
+     */
     private data class Account(val id: Long, val username: String, val phone: String, val email: String, val token: String)
 
+    /** Tworzy testowe konto i zwraca dane potrzebne do wykonania żądań w scenariuszu. */
     private fun account(shortEmail: Boolean = false): Account {
         val key = UUID.randomUUID().toString().replace("-", "").take(12)
         val username = "user-$key"
@@ -152,14 +204,18 @@ class UserProfileIntegrationTest {
         return Account(auth["userId"].asLong(), username, phone, email, auth["accessToken"].asText())
     }
 
+    /** Tworzy poprawny numer telefonu używany przez konto testowe. */
     private fun randomPhone() = "+${ThreadLocalRandom.current().nextLong(100_000_000_000L, 1_000_000_000_000L)}"
 
+    /** Uwierzytelnia dane logowania i pobiera dane sesji. */
     private fun login(identifier: String) = request(
         "POST", "/api/auth/login", payload = mapOf("usernameOrEmail" to identifier, "password" to password),
     )
 
+    /** Odwzorowuje ścieżkę odpowiedzi API na testowy plik w katalogu multimediów. */
     private fun mediaFile(path: String) = checkNotNull(mediaRoot).resolve(path.removePrefix("/media/"))
 
+    /** Wykonuje wywołanie i opakowuje jego wynik do dalszej obsługi. */
     private fun request(method: String, path: String, token: String? = null, payload: Any? = null): HttpResponse<ByteArray> {
         val builder = HttpRequest.newBuilder(URI("http://127.0.0.1:$port$path"))
         token?.let { builder.header("Authorization", "Bearer $it") }
@@ -170,6 +226,7 @@ class UserProfileIntegrationTest {
         return client.send(builder.method(method, data).build(), HttpResponse.BodyHandlers.ofByteArray())
     }
 
+    /** Przesyła plik do zapisu w kontekście profilu. */
     private fun upload(path: String, token: String, bytes: ByteArray): HttpResponse<ByteArray> {
         val boundary = UUID.randomUUID().toString()
         val header = "--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"photo.png\"\r\nContent-Type: image/png\r\n\r\n".encodeToByteArray()
@@ -181,6 +238,7 @@ class UserProfileIntegrationTest {
         return client.send(request, HttpResponse.BodyHandlers.ofByteArray())
     }
 
+    /** Odczytuje treść odpowiedzi HTTP i porównuje jej status z oczekiwanym. */
     private fun body(response: HttpResponse<ByteArray>, status: Int): JsonNode {
         assertEquals(status, response.statusCode(), response.body().decodeToString())
         return json.readTree(response.body())

@@ -8,6 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import core.designsystem.Spacing
 
+/**
+ * Układa znaczniki wyboru w wierszach zawijanych do szerokości ekranu.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChipsFlowRow(

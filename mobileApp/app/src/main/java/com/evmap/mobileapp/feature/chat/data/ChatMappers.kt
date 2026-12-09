@@ -7,6 +7,7 @@ import core.ui.model.MessageUi
 import com.evmap.mobileapp.feature.events.ui.displayDateTime
 import java.time.Instant
 
+/** Przygotowuje podsumowanie rozmowy do wyświetlenia na liście. */
 fun ChatDto.toChatUi(): ChatUi =
     ChatUi(
         id = id.toString(),
@@ -21,6 +22,7 @@ fun ChatDto.toChatUi(): ChatUi =
         unreadCount = unreadCount,
     )
 
+/** Przygotowuje wiadomość API i jej załącznik do wyświetlenia w rozmowie. */
 fun MessageDto.toMessageUi(currentUserId: Long?): MessageUi =
     MessageUi(
         id = id.toString(),

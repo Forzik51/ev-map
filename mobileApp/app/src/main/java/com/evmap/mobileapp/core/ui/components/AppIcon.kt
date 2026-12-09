@@ -10,19 +10,63 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 
+/** Zbiór symboli wykorzystywanych przez wspólny komponent ikon. */
 enum class AppSymbol(val asset: String) {
-    Home("feed-imgIconHouse"), Map("feed-imgIcon"), Create("feed-imgIcon1"),
-    Chats("feed-imgIcon2"), Profile("feed-imgIcon3"), Pin("feed-imgIconMapPin"),
-    Search("feed-imgIconSearch"), Filters("feed-imgIconSlidersHorizontal"),
-    Bookmark("feed-imgIconBookmark"), Calendar("feed-imgIconCalendarDays"),
-    Star("feed-imgIconStar"), Comment("feed-imgIconMessageCircle"),
-    Down("feed-imgIconChevronDown"), Next("create-imgIconChevronRight"),
-    Back("create-imgIconArrowLeft"), Settings("profile-imgIconSettings"),
-    Grid("profile-imgIconLayoutGrid"), List("profile-imgIconList"), Eye("login-imgIcon"),
-    Mic("chat-imgIconMic"), Attach("chat-imgIconPaperclip"), Play("chat-imgIconPlay"),
-    More("chat-imgIconEllipsis"), Send("send-icon"),
+    /** Reprezentuje ikonę oznaczającą ekran startowy. */
+    Home("feed-imgIconHouse"),
+    /** Reprezentuje ikonę oznaczającą mapę. */
+    Map("feed-imgIcon"),
+    /** Reprezentuje ikonę oznaczającą tworzenie. */
+    Create("feed-imgIcon1"),
+    /** Reprezentuje ikonę oznaczającą rozmowy. */
+    Chats("feed-imgIcon2"),
+    /** Reprezentuje ikonę oznaczającą profil. */
+    Profile("feed-imgIcon3"),
+    /** Reprezentuje ikonę oznaczającą znacznik miejsca. */
+    Pin("feed-imgIconMapPin"),
+    /** Reprezentuje ikonę oznaczającą wyszukiwanie. */
+    Search("feed-imgIconSearch"),
+    /** Reprezentuje ikonę oznaczającą filtry. */
+    Filters("feed-imgIconSlidersHorizontal"),
+    /** Reprezentuje ikonę oznaczającą zapisanie. */
+    Bookmark("feed-imgIconBookmark"),
+    /** Reprezentuje ikonę oznaczającą kalendarz. */
+    Calendar("feed-imgIconCalendarDays"),
+    /** Reprezentuje ikonę oznaczającą ocenę. */
+    Star("feed-imgIconStar"),
+    /** Reprezentuje ikonę oznaczającą komentarz. */
+    Comment("feed-imgIconMessageCircle"),
+    /** Reprezentuje ikonę oznaczającą rozwinięcie. */
+    Down("feed-imgIconChevronDown"),
+    /** Reprezentuje ikonę oznaczającą następny krok. */
+    Next("create-imgIconChevronRight"),
+    /** Reprezentuje ikonę oznaczającą powrót. */
+    Back("create-imgIconArrowLeft"),
+    /** Reprezentuje ikonę oznaczającą ustawienia. */
+    Settings("profile-imgIconSettings"),
+    /** Reprezentuje ikonę oznaczającą siatkę. */
+    Grid("profile-imgIconLayoutGrid"),
+    /** Reprezentuje ikonę oznaczającą listę. */
+    List("profile-imgIconList"),
+    /** Reprezentuje ikonę oznaczającą widoczność. */
+    Eye("login-imgIcon"),
+    /** Reprezentuje ikonę oznaczającą mikrofon. */
+    Mic("chat-imgIconMic"),
+    /** Reprezentuje ikonę oznaczającą załącznik. */
+    Attach("chat-imgIconPaperclip"),
+    /** Reprezentuje ikonę oznaczającą odtwarzanie. */
+    Play("chat-imgIconPlay"),
+    /** Reprezentuje ikonę oznaczającą więcej opcji. */
+    More("chat-imgIconEllipsis"),
+    /** Reprezentuje ikonę oznaczającą wysyłanie. */
+    Send("send-icon"),
 }
 
+/**
+ * Rysuje wskazany symbol z dostępną etykietą, rozmiarem i kolorem.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun AppIcon(
     symbol: AppSymbol, description: String? = null, modifier: Modifier = Modifier,

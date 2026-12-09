@@ -9,6 +9,20 @@ plugins {
     id("com.google.dagger.hilt.android")
 }
 
+val releaseKeyStore = providers.environmentVariable("EVMAP_KEYSTORE_PATH").orNull
+val releaseStorePassword = providers.environmentVariable("EVMAP_STORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("EVMAP_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("EVMAP_KEY_PASSWORD").orNull
+val releaseCredentials = listOf(releaseKeyStore, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
+require(releaseCredentials.all { it == null } || releaseCredentials.all { !it.isNullOrBlank() }) {
+    "Set all four EVMAP_KEYSTORE_PATH, EVMAP_STORE_PASSWORD, EVMAP_KEY_ALIAS and EVMAP_KEY_PASSWORD variables."
+}
+val hasReleaseSigning = releaseCredentials.all { !it.isNullOrBlank() }
+if (providers.gradleProperty("evmapRequireReleaseSigning").orNull == "true") {
+    require(hasReleaseSigning) { "Release signing credentials are required for this build." }
+}
+
+
 hilt {
     enableAggregatingTask = false
 }
@@ -21,15 +35,27 @@ android {
         applicationId = "com.evmap.mobileapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = providers.gradleProperty("evmapVersionCode").orNull?.toInt()?.also {
+            require(it > 0) { "evmapVersionCode must be positive." }
+        } ?: 3
+        versionName = "1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) create("release") {
+            storeFile = file(releaseKeyStore!!)
+            require(storeFile!!.isFile) { "Release keystore file was not found." }
+            storePassword = releaseStorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -111,6 +137,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
+    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

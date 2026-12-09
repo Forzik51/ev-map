@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** Stan formularzy logowania i rejestracji z błędami pól oraz informacją o wyniku uwierzytelnienia. */
 data class AuthUiState(
     val loading: Boolean = false,
     val fieldErrors: Map<String,String> = emptyMap(),
@@ -19,6 +20,7 @@ data class AuthUiState(
     val authenticatedUserId: Long? = null,
 )
 
+/** Obsługuje logowanie i rejestrację oraz udostępnia wynik formularzy ekranom Compose. */
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val repository: AuthRepository,
@@ -26,6 +28,12 @@ class AuthViewModel @Inject constructor(
     private val _state = MutableStateFlow(AuthUiState())
     val state: StateFlow<AuthUiState> = _state
 
+    /**
+     * Sprawdza podstawowe dane wejściowe, inicjuje logowanie i aktualizuje stan formularza odpowiedzią.
+     *
+     * @param usernameOrEmail nazwa użytkownika lub adres e-mail.
+     * @param password hasło przekazywane w celu weryfikacji danych konta.
+     */
     fun login(usernameOrEmail: String, password: String) {
         if (usernameOrEmail.isBlank() || password.isBlank()) {
             _state.update { it.copy(error = "Enter username/email and password") }
@@ -41,11 +49,12 @@ class AuthViewModel @Inject constructor(
                 .onFailure { error ->
                     val payload=runCatching { (error as? retrofit2.HttpException)?.response()?.errorBody()?.string()?.let { org.json.JSONObject(it) } }.getOrNull()
                     val fields=payload?.optJSONObject("fieldErrors")
-                    _state.value = AuthUiState(error = payload?.optString("message")?.takeIf {it.isNotBlank()} ?: error.toUserMessage(),fieldErrors=fields?.keys()?.asSequence()?.associateWith {fields.optString(it)}.orEmpty())
+                    _state.value = AuthUiState(error = if ((error as? retrofit2.HttpException)?.code() in listOf(429, 426)) error.toUserMessage() else payload?.optString("message")?.takeIf {it.isNotBlank()} ?: error.toUserMessage(),fieldErrors=fields?.keys()?.asSequence()?.associateWith {fields.optString(it)}.orEmpty())
                 }
         }
     }
 
+    /** Waliduje pola rejestracji i przekazuje poprawne dane do utworzenia sesji. */
     fun register(user: CreateUserRequest) {
         val validationErrors = user.validationErrors()
         if (validationErrors.isNotEmpty()) {
@@ -62,15 +71,17 @@ class AuthViewModel @Inject constructor(
                 .onFailure { error ->
                     val payload=runCatching { (error as? retrofit2.HttpException)?.response()?.errorBody()?.string()?.let { org.json.JSONObject(it) } }.getOrNull()
                     val fields=payload?.optJSONObject("fieldErrors")
-                    _state.value = AuthUiState(error = payload?.optString("message")?.takeIf {it.isNotBlank()} ?: error.toUserMessage(),fieldErrors=fields?.keys()?.asSequence()?.associateWith {fields.optString(it)}.orEmpty())
+                    _state.value = AuthUiState(error = if ((error as? retrofit2.HttpException)?.code() in listOf(429, 426)) error.toUserMessage() else payload?.optString("message")?.takeIf {it.isNotBlank()} ?: error.toUserMessage(),fieldErrors=fields?.keys()?.asSequence()?.associateWith {fields.optString(it)}.orEmpty())
                 }
         }
     }
 
+    /** Czyści jednorazową informację o udanym uwierzytelnieniu po nawigacji. */
     fun consumeAuthenticated() {
         _state.update { it.copy(authenticatedUserId = null) }
     }
 
+    /** Zbiera błędy walidacji formularza przed próbą zapisu. */
     private fun CreateUserRequest.validationErrors() = buildMap {
         if(name.trim().length !in 1..20) put("name","First name: 1 to 20 characters")
         if(surname.orEmpty().length>20) put("surname","Up to 20 characters")
@@ -81,6 +92,7 @@ class AuthViewModel @Inject constructor(
         if(password.length<6 || password.toByteArray(Charsets.UTF_8).size>72 || password.isBlank()) put("password","At least 6 characters and up to 72 UTF-8 bytes")
     }
 
+    /** Przechowuje deklaracje powiązane z typem [AuthViewModel]. */
     private companion object {
         val EMAIL_PATTERN = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
         val PHONE_PATTERN = Regex("^[+0-9 ()-]{7,15}$")

@@ -14,25 +14,44 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
+/** Kontrakt Retrofit określający żądania HTTP dla aplikacji. */
 interface ReportsApi {
+    /** Tworzy nowy zapis zgłoszenia. */
     @POST("api/reports")
     suspend fun create(@Body request: CreateReportRequest): Long
 
+    /** Pobiera kategorie używane przy obsłudze aplikacji. */
     @GET("api/reports/categories")
     suspend fun categories(): List<ReportCategoryDto>
 
+    /** Pobiera zestaw wpisów przewidziany dla bieżącego widoku. */
     @GET("api/reports")
     suspend fun all(@Query("status") status: ReportStatus): List<ReportDto>
 
+    /**
+     * Odczytuje dane wskazanego zasobu zgłoszenia.
+     *
+     * @param reportId identyfikator zgłoszenia.
+     */
     @GET("api/reports/{reportId}")
     suspend fun details(@Path("reportId") reportId: Long): ReportDetailsDto
 
+    /**
+     * Przyjmuje żądane rozstrzygnięcie i aktualizuje stan odpowiedniego zgłoszenia lub propozycji.
+     *
+     * @param reportId identyfikator zgłoszenia.
+     */
     @POST("api/reports/{reportId}/decision")
     suspend fun decide(
         @Path("reportId") reportId: Long,
         @Body request: DecideReportRequest,
     ): ReportDetailsDto
 
+    /**
+     * Usuwa wskazany zapis zgłoszenia.
+     *
+     * @param reportId identyfikator zgłoszenia.
+     */
     @DELETE("api/reports/{reportId}")
     suspend fun delete(@Path("reportId") reportId: Long): Response<Unit>
 }

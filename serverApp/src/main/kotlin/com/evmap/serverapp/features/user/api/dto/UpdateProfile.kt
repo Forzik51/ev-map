@@ -4,6 +4,11 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 
+/**
+ * Dane walidowane przy zapisie edytowalnych pól profilu.
+ *
+ * @property username nazwa użytkownika.
+ */
 data class UpdateProfile(
     @field:NotBlank @field:Size(max = 20)
     val name: String,

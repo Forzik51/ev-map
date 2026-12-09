@@ -25,6 +25,11 @@ import core.ui.components.PrimaryButton
 
 
 
+/**
+ * Wyświetla formularz nowego hasła i jego potwierdzenia po weryfikacji kodu.
+ *
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ */
 @Preview(showBackground = true)
 @Composable
 fun NewPasswordScreen(

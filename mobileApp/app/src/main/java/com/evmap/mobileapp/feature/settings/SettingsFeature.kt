@@ -13,9 +13,16 @@ import feature.reports.ReportsFeature
 import feature.settings.ui.ProfileEditScreen
 import feature.settings.ui.SettingsScreen
 
+/** Rejestruje trasy Androida dla ustawień profilu i sesji i wiąże je z ekranami. */
 object SettingsFeature : FeatureEntry {
     override val route = "settings"
 
+    /**
+     * Dodaje miejsca docelowe modułu do przekazanego grafu nawigacji.
+     *
+     * @param onNavigateToRoute akcja otwarcia trasy przekazanej przez moduł.
+     * @param onNavigateUp akcja powrotu w grafie nawigacji.
+     */
     override fun registerGraph(
         navGraphBuilder: NavGraphBuilder,
         onNavigateToRoute: (String) -> Unit,

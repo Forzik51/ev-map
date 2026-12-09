@@ -8,6 +8,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import core.ui.model.EventUi
 
+/**
+ * Wyświetla wydarzenie jako element siatki.
+ *
+ * @param onClick akcja wykonywana po naciśnięciu elementu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun EventGridCard(event: EventUi, onClick: (String) -> Unit, modifier: Modifier = Modifier) {
     Card(onClick = { onClick(event.id) }, modifier = modifier.fillMaxWidth(),

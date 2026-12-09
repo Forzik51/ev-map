@@ -12,9 +12,16 @@ import com.evmap.mobileapp.feature.follow.ui.FollowViewModel
 import core.navigation.FeatureEntry
 import feature.follow.ui.FollowScreen
 
+/** Rejestruje trasy Androida dla obserwowania użytkowników i wiąże je z ekranami. */
 object FollowFeature : FeatureEntry {
     override val route = "follow"
 
+    /**
+     * Dodaje miejsca docelowe modułu do przekazanego grafu nawigacji.
+     *
+     * @param onNavigateToRoute akcja otwarcia trasy przekazanej przez moduł.
+     * @param onNavigateUp akcja powrotu w grafie nawigacji.
+     */
     override fun registerGraph(
         navGraphBuilder: NavGraphBuilder,
         onNavigateToRoute: (String) -> Unit,

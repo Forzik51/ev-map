@@ -12,10 +12,17 @@ import java.sql.Timestamp
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
+/** Buduje zapytania odczytu i mapuje odpowiedzi dotyczące wyników i sugestii wyszukiwania. */
 @Repository
 class SearchReadRepository(
     private val dsl: DSLContext,
 ) {
+    /**
+     * Zapisuje użyte zapytanie na potrzeby statystyk popularności wyszukiwania.
+     *
+     * @param userId identyfikator konta użytkownika.
+     * @param query tekst wyszukiwania.
+     */
     fun recordSearch(userId: Long, query: String, type: String) {
         dsl.execute(
             """
@@ -29,6 +36,12 @@ class SearchReadRepository(
         )
     }
 
+    /**
+     * Wyszukuje publiczne profile pasujące do zapytania.
+     *
+     * @param query tekst wyszukiwania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     */
     fun searchUsers(query: String, limit: Int): List<ViewSearchUser> {
         val normalized = query.trim().removePrefix("@")
         val like = "%$normalized%"
@@ -74,6 +87,19 @@ class SearchReadRepository(
         }
     }
 
+    /**
+     * Wyszukuje wydarzenia z uwzględnieniem filtrów i kolejności wyników.
+     *
+     * @param query tekst wyszukiwania.
+     * @param lat szerokość geograficzna w stopniach.
+     * @param lng długość geograficzna w stopniach.
+     * @param distanceKm ograniczenie odległości w kilometrach.
+     * @param ratingFrom dolna granica ocen uwzględnianych w wynikach, jeśli podano.
+     * @param ratingTo górna granica ocen uwzględnianych w wynikach, jeśli podano.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     fun searchEvents(
         query: String,
         lat: Double?,
@@ -226,6 +252,12 @@ class SearchReadRepository(
         }
     }
 
+    /**
+     * Wyszukuje miejsca pasujące do podanego tekstu.
+     *
+     * @param query tekst wyszukiwania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     */
     fun searchLocations(query: String, limit: Int): List<ViewSearchLocation> {
         val like = "%${query.trim()}%"
         return dsl.fetch(
@@ -253,6 +285,12 @@ class SearchReadRepository(
         }
     }
 
+    /**
+     * Wyszukuje kategorie zgodne z przekazaną frazą.
+     *
+     * @param query tekst wyszukiwania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     */
     fun searchCategories(query: String, limit: Int): List<ViewSearchCategory> {
         val like = "%${query.trim()}%"
         return dsl.fetch(
@@ -274,6 +312,12 @@ class SearchReadRepository(
         }
     }
 
+    /**
+     * Pobiera propozycje uzupełnienia zapytania wyszukiwania.
+     *
+     * @param query tekst wyszukiwania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     */
     fun suggestions(query: String, limit: Int): List<ViewSearchSuggestion> {
         val events = searchSuggestionRows("events", "event", "name", query, limit)
         val locations = searchSuggestionRows("locations", "location", "name", query, limit)
@@ -295,6 +339,11 @@ class SearchReadRepository(
         return (events + locations + categories + users).take(limit)
     }
 
+    /**
+     * Odczytuje popularne zapytania przeznaczone do podpowiedzi.
+     *
+     * @param limit maksymalna liczba zwracanych elementów.
+     */
     fun popularSearches(limit: Int): List<ViewSearchSuggestion> =
         dsl.fetch(
             """
@@ -311,6 +360,12 @@ class SearchReadRepository(
             ViewSearchSuggestion(type = type, value = query, label = query)
         }
 
+    /**
+     * Przekształca wynik podpowiedzi wyszukiwania w wiersze odpowiedzi.
+     *
+     * @param query tekst wyszukiwania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     */
     private fun searchSuggestionRows(type: String, table: String, column: String, query: String, limit: Int): List<ViewSearchSuggestion> =
         dsl.fetch(
             """
@@ -328,6 +383,7 @@ class SearchReadRepository(
             ViewSearchSuggestion(type = type, value = value, label = value)
         }
 
+    /** Dobiera klauzulę kolejności spośród obsługiwanych trybów sortowania. */
     private fun orderBy(sort: String, includeDistance: Boolean): String {
         val relevance = """
             CASE
@@ -345,6 +401,11 @@ class SearchReadRepository(
         }
     }
 
+    /**
+     * Pobiera kategorie dla wskazanych wydarzeń w jednym zapytaniu.
+     *
+     * @param eventIds identyfikatory wydarzeń.
+     */
     private fun findCategoriesByEventIds(eventIds: List<Long>): Map<Long, List<ViewSearchCategory>> {
         if (eventIds.isEmpty()) return emptyMap()
 

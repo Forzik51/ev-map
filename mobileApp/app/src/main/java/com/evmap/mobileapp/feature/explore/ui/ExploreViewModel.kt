@@ -25,6 +25,7 @@ import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject
 
+/** Koordynuje wyszukiwanie i filtrowanie, zachowuje stan ekranu i odrzuca spóźnione odpowiedzi. */
 @HiltViewModel
 class ExploreViewModel @Inject constructor(
     private val repository: SearchRepository,
@@ -44,6 +45,11 @@ class ExploreViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Aktualizuje roboczą wartość formularza: tekst wyszukiwania.
+     *
+     * @param query tekst wyszukiwania.
+     */
     fun updateQuery(query: String) {
         if (state.value.query == query) return
         savedStateHandle[STATE_QUERY] = query
@@ -51,6 +57,7 @@ class ExploreViewModel @Inject constructor(
         search(delayMs = SEARCH_DEBOUNCE_MS)
     }
 
+    /** Zatwierdza bieżące zapytanie i uruchamia wyszukiwanie. */
     fun submitSearch() {
         val query=state.value.query.trim()
         if(query.isNotEmpty()) {
@@ -61,6 +68,7 @@ class ExploreViewModel @Inject constructor(
         search()
     }
 
+    /** Przełącza rodzaj wyników pokazywanych w wyszukiwaniu. */
     fun selectTab(tab: ExploreTab) {
         if (state.value.selectedTab == tab) return
         savedStateHandle[STATE_TAB] = tab.apiValue
@@ -68,25 +76,35 @@ class ExploreViewModel @Inject constructor(
         submitSearch()
     }
 
+    /** Otwiera roboczy panel filtrów z bieżącymi kryteriami wyszukiwania. */
     fun openFilters() {
         _state.update { it.copy(draftFilters = it.filters) }
         loadCategories()
     }
 
+    /** Zamyka panel roboczych filtrów wyszukiwania. */
     fun closeFilters() {
         _state.update { it.copy(draftFilters = null) }
     }
 
+    /** Aktualizuje roboczą wartość formularza: tryb sortowania. */
     fun updateSort(sort: ExploreSort) {
         _state.update { it.copy(draftFilters = it.draftFilters?.copy(sort = sort)) }
     }
 
+    /** Aktualizuje roboczą wartość formularza: tagi. */
     fun updateTags(value: String) { _state.update { it.copy(draftFilters=it.draftFilters?.copy(tagsText=value)) } }
 
+    /**
+     * Aktualizuje roboczą wartość formularza: kategorię.
+     *
+     * @param categoryId identyfikator wybranej kategorii, jeśli podano.
+     */
     fun updateCategory(categoryId: Long?) {
         _state.update { it.copy(draftFilters = it.draftFilters?.copy(categoryId = categoryId)) }
     }
 
+    /** Zatwierdza kryteria wyszukiwania i inicjuje pobranie nowych wyników. */
     fun applyFilters() {
         val filters = state.value.draftFilters ?: return
         savedStateHandle[STATE_SORT] = filters.sort.apiValue
@@ -96,6 +114,7 @@ class ExploreViewModel @Inject constructor(
         submitSearch()
     }
 
+    /** Pobiera kategorie używane przez formularz lub filtry bieżącego widoku. */
     fun loadCategories() {
         if (state.value.loadingCategories || state.value.categories != null) return
         _state.update { it.copy(loadingCategories = true, categoryLoadFailed = false) }
@@ -107,6 +126,7 @@ class ExploreViewModel @Inject constructor(
         }
     }
 
+    /** Pobiera wyniki wyszukiwania osób i wydarzeń pasujące do zapytania i obsługiwanych filtrów. */
     private fun search(delayMs: Long = 0) {
         searchJob?.cancel()
         val request = state.value
@@ -133,6 +153,7 @@ class ExploreViewModel @Inject constructor(
         }
     }
 
+    /** Odtwarza dane ekranu wyszukiwania przechowane w stanie nawigacji. */
     private fun restoreState(): ExploreUiState {
         val query = savedStateHandle.get<String>(STATE_QUERY)
             ?: ExploreFeature.decodeQuery(savedStateHandle[ExploreFeature.QUERY_ARGUMENT])
@@ -149,12 +170,14 @@ class ExploreViewModel @Inject constructor(
         )
     }
 
+    /** Dobiera treść komunikatu po błędzie wyszukiwania. */
     private fun Throwable.searchMessage(): String = when {
         this is IOException -> "Check your connection and try again."
         this is HttpException && code() == 401 -> "Sign in again to continue."
         else -> "Could not complete the search. Try again."
     }
 
+    /** Przechowuje deklaracje powiązane z typem [ExploreViewModel]. */
     private companion object {
         const val SEARCH_DEBOUNCE_MS = 250L
         const val STATE_QUERY = "exploreQuery"

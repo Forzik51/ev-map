@@ -8,6 +8,7 @@ import com.evmap.serverapp.shared.email.domain.EmailMessage
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 
+/** Przypadek użycia warstwy aplikacji. Podejmuje osobną próbę wysłania wiadomości do każdego adresata. */
 @Service
 class SendEmailToAllUsers(
     private val userReadRepository: UserReadRepository,
@@ -15,6 +16,7 @@ class SendEmailToAllUsers(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
+    /** Podejmuje osobną próbę wysłania wiadomości do każdego adresata. */
     fun handle(dto: SendEmailRequest): EmailDeliverySummary {
         val allEmails = userReadRepository.findAllEmails()
         var sent = 0

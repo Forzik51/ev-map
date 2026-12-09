@@ -31,10 +31,22 @@ import com.evmap.mobileapp.feature.chat.ui.ConversationScreen
 import core.navigation.FeatureEntry
 import feature.chat.ui.ChatsScreen
 
+/** Rejestruje trasy Androida dla rozmów, wiadomości i załączników i wiąże je z ekranami. */
 object ChatFeature : FeatureEntry {
     override val route = "chats"
+    /**
+     * Buduje trasę ekranu rozmowy ze wskazanym identyfikatorem.
+     *
+     * @param chatId identyfikator rozmowy.
+     */
     fun conversationRoute(chatId: Long) = "$route/$chatId"
 
+    /**
+     * Dodaje miejsca docelowe modułu do przekazanego grafu nawigacji.
+     *
+     * @param onNavigateToRoute akcja otwarcia trasy przekazanej przez moduł.
+     * @param onNavigateUp akcja powrotu w grafie nawigacji.
+     */
     override fun registerGraph(
         navGraphBuilder: NavGraphBuilder,
         onNavigateToRoute: (String) -> Unit,
@@ -49,7 +61,7 @@ object ChatFeature : FeatureEntry {
                 onOpenChat = { id -> id.toLongOrNull()?.let { onNavigateToRoute(conversationRoute(it)) } },
                 onEnterSelectMode = viewModel::enterSelectMode,
                 onToggleSelect = viewModel::toggleSelect,
-                onDeleteSelected = viewModel::deleteSelected,
+                onHideSelected = viewModel::hideSelected,
                 onExitSelectMode = viewModel::exitSelectMode,
                 currentRoute = route,
                 onNavigate = onNavigateToRoute,
@@ -65,6 +77,12 @@ object ChatFeature : FeatureEntry {
     }
 }
 
+/**
+ * Łączy cykl życia ekranu rozmowy ze stanem, multimediami i akcjami modelu widoku.
+ *
+ * @param chatId identyfikator rozmowy.
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ */
 @Composable
 private fun ConversationRoute(chatId: Long, onBack: () -> Unit) {
     val viewModel: ChatViewModel = hiltViewModel()

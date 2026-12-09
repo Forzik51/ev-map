@@ -18,16 +18,33 @@ import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject
 
+/** Pola formularza profilu identyfikowane kluczami błędów walidacji. */
 enum class ProfileField(val key: String) {
-    NAME("name"), SURNAME("surname"), USERNAME("username"), PHONE("phone"), BIO("pageDescription"), BIRTHDATE("dateOfBirth"),
+    /** Identyfikuje pole przeznaczone na imię użytkownika. */
+    NAME("name"),
+    /** Identyfikuje pole przeznaczone na nazwisko użytkownika. */
+    SURNAME("surname"),
+    /** Identyfikuje pole przeznaczone na nazwę użytkownika. */
+    USERNAME("username"),
+    /** Identyfikuje pole przeznaczone na numer telefonu. */
+    PHONE("phone"),
+    /** Identyfikuje pole przeznaczone na opis profilu. */
+    BIO("pageDescription"),
+    /** Identyfikuje pole przeznaczone na datę urodzenia. */
+    BIRTHDATE("dateOfBirth"),
 }
 
+/** Opisuje operację na zdjęciu profilowym oczekującą na zapis. */
 sealed interface AvatarChange {
+    /** Pozostawia dotychczasowe zdjęcie profilowe. */
     data object Keep : AvatarChange
+    /** Zastępuje zdjęcie profilowe obrazem wskazanym przez URI. */
     data class Replace(val uri: Uri) : AvatarChange
+    /** Usuwa dotychczasowe zdjęcie profilowe. */
     data object Remove : AvatarChange
 }
 
+/** Dane profilu, szkic zmian i stan operacji zapisu na ekranie edycji. */
 data class ProfileEditUiState(
     val profile: UserDto? = null,
     val draft: UpdateProfileRequest = UpdateProfileRequest(),
@@ -43,6 +60,7 @@ data class ProfileEditUiState(
             ?: false
 }
 
+/** Aktualizuje pola profilu i zdjęcie, rozróżniając częściowy zapis od pełnego powodzenia. */
 @HiltViewModel
 class ProfileEditViewModel @Inject constructor(
     private val repository: UsersRepository,
@@ -55,6 +73,7 @@ class ProfileEditViewModel @Inject constructor(
         load()
     }
 
+    /** Pobiera pełny własny profil i przygotowuje edytowalny szkic formularza. */
     fun load() {
         if (state.value.loading || state.value.profile != null) return
         _state.update { it.copy(loading = true, error = null) }
@@ -67,6 +86,7 @@ class ProfileEditViewModel @Inject constructor(
         }
     }
 
+    /** Aktualizuje robocze dane formularza przed zapisem. */
     fun edit(field: ProfileField, value: String) {
         _state.update { state ->
             if (state.saving) return@update state
@@ -82,14 +102,22 @@ class ProfileEditViewModel @Inject constructor(
         }
     }
 
+    /** Ustawia wybrany obraz jako zmianę zdjęcia oczekującą na zapis. */
     fun chooseAvatar(uri: Uri) = updateAvatar(AvatarChange.Replace(uri))
+    /** Oznacza dotychczasowe zdjęcie profilowe do usunięcia przy zapisie. */
     fun removeAvatar() = updateAvatar(if (state.value.profile?.path.isNullOrBlank()) AvatarChange.Keep else AvatarChange.Remove)
+    /** Przywraca dotychczasowe zdjęcie w roboczej edycji profilu. */
     fun undoAvatarChange() = updateAvatar(AvatarChange.Keep)
 
+    /** Ustawia roboczą operację zmiany zdjęcia i usuwa wcześniejszy błąd. */
     private fun updateAvatar(change: AvatarChange) {
         _state.update { if (it.saving) it else it.copy(avatarChange = change, error = null) }
     }
 
+    /**
+     * Waliduje pola i zapisuje profil oraz zdjęcie. W przypadku częściowego powodzenia pozostawia niezakończoną
+     * operację do ponowienia.
+     */
     fun save() {
         val snapshot = state.value
         val profile = snapshot.profile ?: return
@@ -142,13 +170,16 @@ class ProfileEditViewModel @Inject constructor(
         }
     }
 
+    /** Oznacza powiadomienie o zapisaniu profilu jako obsłużone. */
     fun consumeSaved() {
         _state.update { it.copy(saved = false) }
     }
 }
 
+/** Kopiuje edytowalne pola własnego profilu do żądania aktualizacji. */
 private fun UserDto.toEditRequest() = UpdateProfileRequest(name, surname, username, phone.orEmpty(), pageDescription, birthdate)
 
+/** Sprowadza wartości edytowanego profilu do postaci porównywanej i wysyłanej do API. */
 private fun UpdateProfileRequest.normalized() = copy(
     name = name.trim(),
     surname = surname?.trim()?.takeIf { it.isNotEmpty() },
@@ -158,6 +189,7 @@ private fun UpdateProfileRequest.normalized() = copy(
 
 private val profilePhone = Regex("^[+0-9 ()-]{7,15}$")
 
+/** Sprawdza reguły poprawności danych ustawień. */
 private fun UpdateProfileRequest.validate() = buildMap {
     if (name.isBlank() || name.length > 20) put(ProfileField.NAME.key, "Enter a name up to 20 characters")
     if ((surname?.length ?: 0) > 20) put(ProfileField.SURNAME.key, "Use up to 20 characters")
@@ -167,8 +199,10 @@ private fun UpdateProfileRequest.validate() = buildMap {
     if (pageDescription.length > 150) put(ProfileField.BIO.key, "Use up to 150 characters")
 }
 
+/** Błąd zapisu profilu z komunikatem oraz błędami przypisanymi do pól. */
 private data class ProfileError(val message: String, val fields: Map<String, String> = emptyMap())
 
+/** Przekształca błąd operacji profilu w komunikat i błędy pól. */
 private fun Throwable.toProfileError(): ProfileError = when (this) {
     is HttpException -> {
         val payload = runCatching { response()?.errorBody()?.string()?.let(::JSONObject) }.getOrNull()

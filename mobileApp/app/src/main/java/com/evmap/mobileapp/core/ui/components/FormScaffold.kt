@@ -9,6 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+/**
+ * Zapewnia wspólny układ formularzy z nagłówkiem i akcją dolną.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun FormScaffold(modifier: Modifier = Modifier, bottomAction: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

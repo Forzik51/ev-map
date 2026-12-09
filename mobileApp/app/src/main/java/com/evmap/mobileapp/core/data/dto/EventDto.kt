@@ -1,5 +1,13 @@
 package com.evmap.mobileapp.core.data.dto
 
+/**
+ * Dane wydarzenia odczytywane z API, w tym harmonogram, statystyki i stan bieżącego użytkownika.
+ *
+ * @property userId identyfikator konta użytkownika.
+ * @property locationId identyfikator miejsca, jeśli podano.
+ * @property timeZone identyfikator strefy czasowej harmonogramu.
+ * @property tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+ */
 data class EventDto(
     val id: Long,
     val name: String,
@@ -16,6 +24,7 @@ data class EventDto(
     val locationId: Long? = null,
     val ratingAvg: Double? = null,
     val myRating: Double? = null,
+    val myShared: Boolean = false,
     val createdAt: String? = null,
     val dateMode: String = "DATETIME",
     val startsOn: String? = null,
@@ -24,6 +33,15 @@ data class EventDto(
     val tags: List<String> = emptyList(),
 )
 
+/**
+ * Treść żądania zapisu wydarzenia z lokalizacją, harmonogramem i klasyfikacją.
+ *
+ * @property locationId identyfikator miejsca.
+ * @property categoryIds identyfikatory kategorii używane do filtrowania.
+ * @property timeZone identyfikator strefy czasowej harmonogramu.
+ * @property tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+ * @property clientRequestId identyfikator żądania umożliwiający rozpoznanie ponowienia.
+ */
 data class CreateEventRequest(
     val name: String,
     val description: String,
@@ -39,11 +57,19 @@ data class CreateEventRequest(
     val clientRequestId: String? = null,
 )
 
+/** Reprezentuje kategorię przypisaną do wydarzenia w kontrakcie API. */
 data class EventCategoryDto(
     val id: Long,
     val name: String,
 )
 
+/**
+ * Reprezentuje komentarz wydarzenia i jego autora w kontrakcie API.
+ *
+ * @property eventId identyfikator wydarzenia.
+ * @property userId identyfikator konta użytkownika.
+ * @property username nazwa użytkownika.
+ */
 data class EventCommentDto(
     val id: Long,
     val text: String,
@@ -54,6 +80,13 @@ data class EventCommentDto(
     val username: String?,
 )
 
+/**
+ * Reprezentuje ocenę wydarzenia i jej autora w kontrakcie API.
+ *
+ * @property eventId identyfikator wydarzenia.
+ * @property userId identyfikator konta użytkownika.
+ * @property username nazwa użytkownika.
+ */
 data class EventReactionDto(
     val eventId: Long,
     val userId: Long,
@@ -61,6 +94,11 @@ data class EventReactionDto(
     val rating: Double,
 )
 
+/**
+ * Reprezentuje zdjęcie wydarzenia wraz z położeniem w galerii w kontrakcie API.
+ *
+ * @property eventId identyfikator wydarzenia.
+ */
 data class EventPhotoDto(
     val id: Long,
     val eventId: Long,

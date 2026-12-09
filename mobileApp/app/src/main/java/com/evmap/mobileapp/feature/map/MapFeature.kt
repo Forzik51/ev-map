@@ -31,9 +31,16 @@ import feature.map.ui.SearchMapScreen
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
+/** Rejestruje trasy Androida dla danych przestrzennych wydarzeń i wiąże je z ekranami. */
 object MapFeature : FeatureEntry {
     override val route = "map"
 
+    /**
+     * Dodaje miejsca docelowe modułu do przekazanego grafu nawigacji.
+     *
+     * @param onNavigateToRoute akcja otwarcia trasy przekazanej przez moduł.
+     * @param onNavigateUp akcja powrotu w grafie nawigacji.
+     */
     override fun registerGraph(
         navGraphBuilder: NavGraphBuilder,
         onNavigateToRoute: (String) -> Unit,
@@ -46,6 +53,7 @@ object MapFeature : FeatureEntry {
     }
 }
 
+/** Łączy mapę, model widoku, obsługę uprawnień lokalizacji i nawigację. */
 @Composable
 private fun MapRoute(viewModel: MapViewModel, navigate: (String) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -57,6 +65,7 @@ private fun MapRoute(viewModel: MapViewModel, navigate: (String) -> Unit) {
     var locating by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<LocationNotice?>(null) }
 
+    /** Pobiera pozycję urządzenia albo ustawia komunikat o braku uprawnień lub lokalizacji. */
     fun locate() {
         val precise = context.hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
         if (!precise && !context.hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION)) return
@@ -137,14 +146,18 @@ private fun MapRoute(viewModel: MapViewModel, navigate: (String) -> Unit) {
     )
 }
 
+/** Komunikat dotyczący ustalania pozycji i ewentualnego przejścia do ustawień. */
 private data class LocationNotice(val text: String, val settings: String? = null)
 
+/** Sprawdza przyznanie wskazanego uprawnienia Androida. */
 private fun Context.hasPermission(permission: String) =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
+/** Sprawdza, czy aplikacja może korzystać z lokalizacji urządzenia. */
 private fun Context.hasLocationPermission() =
     hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION) || hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
 
+/** Otwiera ustawienia systemowe lokalizacji urządzenia. */
 private fun Context.openLocationSettings(action: String) {
     val intent = Intent(action)
     if (action == Settings.ACTION_APPLICATION_DETAILS_SETTINGS) {

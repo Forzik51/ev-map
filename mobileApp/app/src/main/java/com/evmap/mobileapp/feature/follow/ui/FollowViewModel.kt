@@ -14,10 +14,19 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** Rozróżnia obserwujących od kont obserwowanych przez wskazanego użytkownika. */
 enum class FollowList(val segment: String, val title: String) {
-    FOLLOWERS("followers", "Followers"), FOLLOWING("following", "Following"),
+    /** Wybiera osoby obserwujące dany profil. */
+    FOLLOWERS("followers", "Followers"),
+    /** Wybiera konta obserwowane z danego profilu. */
+    FOLLOWING("following", "Following"),
 }
 
+/**
+ * Stan listy relacji obserwowania i jej ładowania.
+ *
+ * @property viewerId identyfikator użytkownika oglądającego zasób.
+ */
 data class FollowUiState(
     val users: List<UserFollowUi> = emptyList(),
     val loading: Boolean = false,
@@ -26,12 +35,14 @@ data class FollowUiState(
     val viewerId: String? = null,
 )
 
+/** Ładuje relacje obserwowania i aktualizuje je po akcji użytkownika. */
 @HiltViewModel
 class FollowViewModel @Inject constructor(private val repository: UsersRepository) : ViewModel() {
     private val _state = MutableStateFlow(FollowUiState())
     val state = _state.asStateFlow()
     private var ownFollowing = false
 
+    /** Inicjuje pobranie danych operacji i przekazuje wynik do bieżącego widoku. */
     fun load(rawUserId: String, list: FollowList) {
         if (state.value.loading || state.value.changing.isNotEmpty()) return
         val viewer = repository.currentUserId()
@@ -59,6 +70,7 @@ class FollowViewModel @Inject constructor(private val repository: UsersRepositor
         }
     }
 
+    /** Zmienia bieżącą relację obserwowania i odświeża stan widoku. */
     fun toggleFollow(rawTargetId: String) {
         val snapshot = state.value
         val targetId = rawTargetId.toLongOrNull() ?: return

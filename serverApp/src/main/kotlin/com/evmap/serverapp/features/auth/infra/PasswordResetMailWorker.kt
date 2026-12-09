@@ -13,6 +13,11 @@ import java.time.Clock
 import java.time.OffsetDateTime
 import java.util.UUID
 
+/**
+ * Wysyła kolejkę wiadomości odzyskiwania hasła i sprząta wygasłe wpisy.
+ *
+ * @property clock źródło czasu używane do ustalenia ważności i granic okien.
+ */
 @Component
 class PasswordResetMailWorker(
     private val dsl: DSLContext,
@@ -24,11 +29,13 @@ class PasswordResetMailWorker(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
+    /** Przetwarza gotowe wpisy kolejki wiadomości odzyskiwania hasła. */
     @Scheduled(fixedDelayString = "\${app.security.password-reset.mail-poll-ms:5000}")
     fun deliverPending() {
         repeat(5) { if (transactions.execute { deliverOne() } != true) return }
     }
 
+    /** Podejmuje próbę wysłania pojedynczego zakolejkowanego e-maila odzyskiwania. */
     private fun deliverOne(): Boolean {
         val now = OffsetDateTime.now(clock)
         val row = dsl.fetchOne(
@@ -66,6 +73,7 @@ class PasswordResetMailWorker(
         return true
     }
 
+    /** Usuwa wygasłe wpisy odzyskiwania i porządkuje przeterminowane elementy kolejki poczty. */
     @Scheduled(fixedDelayString = "\${app.security.password-reset.cleanup-ms:3600000}")
     fun cleanup() {
         val cutoff = OffsetDateTime.now(clock).minusDays(7)

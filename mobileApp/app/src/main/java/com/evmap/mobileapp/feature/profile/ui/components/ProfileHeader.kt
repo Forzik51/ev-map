@@ -17,6 +17,13 @@ import com.evmap.mobileapp.R
 import core.ui.components.AppButton
 import core.ui.components.AppOutlinedButton
 
+/**
+ * Wyświetla dane profilu, statystyki relacji i akcje zależne od oglądanego konta.
+ *
+ * @param username nazwa użytkownika.
+ * @param onFollowToggle akcja zaobserwowania lub przestania obserwować bieżący profil.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun ProfileHeader(
     username: String, followers: Int, following: Int, title: String?, bio: String?,
@@ -63,6 +70,12 @@ fun ProfileHeader(
     }
 }
 
+/**
+ * Wyświetla licznik relacji i otwiera odpowiadającą mu listę.
+ *
+ * @param onClick akcja wykonywana po naciśnięciu elementu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 private fun ProfileStat(count: Int, label: String, onClick: () -> Unit, modifier: Modifier) {
     Column(modifier.clickable(onClick = onClick).heightIn(min = 48.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

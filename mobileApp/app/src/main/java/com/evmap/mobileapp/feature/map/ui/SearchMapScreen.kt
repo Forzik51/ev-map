@@ -34,6 +34,19 @@ import feature.map.ui.components.MapControls
 import feature.map.ui.components.MapEventPreviewCard
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * Pokazuje mapę wydarzeń, wyszukiwanie, filtry i podgląd wybranego znacznika.
+ *
+ * @param onViewport akcja przekazująca pozycję kamery i widoczny obszar.
+ * @param onQueryChange akcja przekazująca nowy tekst wyszukiwania.
+ * @param onPinClick akcja otrzymująca identyfikatory trafionych znaczników.
+ * @param onPinChoice akcja otrzymująca znacznik wybrany z listy wydarzeń.
+ * @param onClusterClick akcja otrzymująca współrzędne wybranego klastra.
+ * @param onMyLocation akcja rozpoczęcia ustalania pozycji urządzenia.
+ * @param onRetry akcja ponowienia nieudanego pobrania.
+ * @param onOpenEvent akcja otwarcia szczegółów wskazanego wydarzenia.
+ * @param onNavigate akcja przejścia do wskazanej trasy.
+ */
 @Composable
 fun SearchMapScreen(
     state: MapUiState,
@@ -64,7 +77,13 @@ fun SearchMapScreen(
     var styleAttempt by remember { mutableIntStateOf(0) }
     var styleStatus by remember { mutableStateOf(MapStyleStatus.LOADING) }
     Scaffold(bottomBar = { AppBottomBar(currentRoute = "map", onNavigate = onNavigate) }) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier.fillMaxSize().padding(padding).testTag("map_results").semantics {
+            stateDescription = when {
+                state.loading -> "Loading search results"
+                state.query.isNotBlank() && state.loaded -> "Search results: ${state.pins.size}"
+                else -> "Map view"
+            }
+        }) {
             MapSurface(
                 initialCamera = initialCamera,
                 pins = state.pins,
@@ -150,6 +169,7 @@ fun SearchMapScreen(
     }
 }
 
+/** Wyświetla komunikat mapy i opcjonalną akcję użytkownika. */
 @Composable
 private fun MapNotice(message: String, actionLabel: String? = null, action: () -> Unit = {}) {
     Surface(shape = MaterialTheme.shapes.small, tonalElevation = 2.dp) {
@@ -160,6 +180,11 @@ private fun MapNotice(message: String, actionLabel: String? = null, action: () -
     }
 }
 
+/**
+ * Wyświetla odnośniki do dostawców danych i stylu mapy.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 internal fun MapAttribution(modifier: Modifier) {
     val linkStyle = TextLinkStyles(style = SpanStyle(textDecoration = TextDecoration.Underline))

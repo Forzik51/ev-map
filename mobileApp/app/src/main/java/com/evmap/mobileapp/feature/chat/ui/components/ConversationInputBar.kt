@@ -14,6 +14,12 @@ import androidx.compose.ui.unit.dp
 import com.evmap.mobileapp.R
 import core.ui.components.*
 
+/**
+ * Pokazuje pole wiadomości i akcje wysłania, nagrania oraz dołączenia pliku.
+ *
+ * @param onSend akcja wysłania przygotowanej wiadomości.
+ * @param onAttach akcja otwarcia wyboru załącznika.
+ */
 @Composable
 fun ConversationInputBar(
     text: String, onTextChange: (String) -> Unit, onSend: () -> Unit,

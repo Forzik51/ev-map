@@ -7,6 +7,16 @@ import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
 import java.time.Instant
 
+/**
+ * Dane tworzenia lub edycji wydarzenia z miejscem, harmonogramem, kategoriami i tagami.
+ *
+ * @property locationId identyfikator miejsca.
+ * @property userId identyfikator konta użytkownika.
+ * @property categoryIds identyfikatory kategorii używane do filtrowania.
+ * @property timeZone identyfikator strefy czasowej harmonogramu.
+ * @property tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+ * @property clientRequestId identyfikator żądania umożliwiający rozpoznanie ponowienia.
+ */
 data class CreateEvent(
     @field:NotBlank
     @field:Size(max = 100)

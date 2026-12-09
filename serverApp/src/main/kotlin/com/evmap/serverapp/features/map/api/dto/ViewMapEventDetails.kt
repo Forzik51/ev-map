@@ -1,5 +1,12 @@
 package com.evmap.serverapp.features.map.api.dto
 
+/**
+ * Reprezentuje szczegóły wydarzenia oczekiwane przy podglądzie na mapie w kontrakcie API.
+ *
+ * @property eventId identyfikator wydarzenia.
+ * @property regionGeoJson geometria obszaru lub trasy zapisana jako GeoJSON.
+ * @property timeZone identyfikator strefy czasowej harmonogramu.
+ */
 data class ViewMapEventDetails(
     val eventId: Long,
     val eventName: String,

@@ -6,6 +6,11 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/**
+ * Formatuje harmonogram, obsługując brak terminu, samą datę i datę z godziną.
+ *
+ * @param timeZone identyfikator strefy czasowej harmonogramu.
+ */
 fun formatEventSchedule(startsAt: String?,mode: String = "DATETIME",startsOn: String? = null,endsOn: String? = null,timeZone: String = ZoneId.systemDefault().id): String {
     if(mode == "UNSPECIFIED" || startsAt == null && startsOn == null) return "Date to be announced"
     return runCatching {

@@ -11,7 +11,9 @@ import org.junit.jupiter.api.Test
 import org.mockito.Mockito
 import org.springframework.mail.MailSendException
 
+/** Grupuje scenariusze testowe dotyczące wysyłki powiadomień e-mail. */
 class SendEmailToAllUsersTest {
+    /** Sprawdza liczenie udanych wysyłek i poszczególnych błędów SMTP. */
     @Test
     fun `SMTP results count successful submissions and individual failures`() {
         val addresses = listOf("one@example.invalid", "two@example.invalid")
@@ -20,6 +22,7 @@ class SendEmailToAllUsersTest {
         for (failed in 0..addresses.size) {
             val attempts = mutableListOf<String>()
             val sender = object : EmailSenderPort {
+                /** Przekazuje wiadomość do wysłania w kontekście operacji. */
                 override fun send(message: EmailMessage) {
                     attempts += message.to
                     if (attempts.size <= failed) throw MailSendException("Simulated SMTP failure")

@@ -15,13 +15,16 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
+/** Tłumaczy wyjątki obszaru kont, profili i relacji obserwowania na odpowiedzi HTTP używane przez klienta. */
 @RestControllerAdvice(assignableTypes = [UserController::class, UserPhotoController::class])
 class UserApiExceptionHandler {
+    /** Przekształca brak zasobu profilu w odpowiedź HTTP 404. */
     @ExceptionHandler(UserNotFoundException::class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     fun handleNotFound(ex: UserNotFoundException): Map<String, String> =
         mapOf("message" to (ex.message ?: "User not found"))
 
+    /** Przekształca naruszenie spójności danych w kontrolowaną odpowiedź API. */
     @ExceptionHandler(DataIntegrityViolationException::class, IntegrityConstraintViolationException::class)
     fun handleDataIntegrity(ex: RuntimeException): ResponseEntity<Map<String, Any>> {
         val constraint = generateSequence<Throwable>(ex) { it.cause }
@@ -39,6 +42,7 @@ class UserApiExceptionHandler {
         }
     }
 
+    /** Przekazuje błędy walidacji w formacie odpowiedzi API. */
     @ExceptionHandler(MethodArgumentNotValidException::class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun handleValidation(ex: MethodArgumentNotValidException): Map<String, Any> = mapOf(
@@ -48,21 +52,25 @@ class UserApiExceptionHandler {
         },
     )
 
+    /** Zwraca informację o niedostępnej nazwie użytkownika. */
     @ExceptionHandler(UsernameUnavailableException::class)
     @ResponseStatus(HttpStatus.CONFLICT)
     fun handleUsernameUnavailable(ex: UsernameUnavailableException): Map<String, Any> =
         mapOf("message" to ex.message.orEmpty(), "fieldErrors" to mapOf("username" to ex.message.orEmpty()))
 
+    /** Zwraca odpowiedź o braku wskazanego zdjęcia profilowego. */
     @ExceptionHandler(UserPhotoNotFoundException::class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     fun handlePhotoNotFound(ex: UserPhotoNotFoundException): Map<String, String> =
         mapOf("message" to (ex.message ?: "User photo not found"))
 
+    /** Przekształca niedozwolone wartości argumentów w odpowiedź walidacyjną API. */
     @ExceptionHandler(IllegalArgumentException::class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun handleIllegalArgument(ex: IllegalArgumentException): Map<String, String> =
         mapOf("message" to (ex.message ?: "Invalid request"))
 
+    /** Przekształca niedopuszczalny stan operacji w kontrolowaną odpowiedź klienta. */
     @ExceptionHandler(IllegalStateException::class)
     @ResponseStatus(HttpStatus.CONFLICT)
     fun handleIllegalState(ex: IllegalStateException): Map<String, String> =

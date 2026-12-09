@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** Ładuje profil i wydarzenia, obsługuje obserwowanie i otwarcie rozmowy bezpośredniej. */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val repository: UsersRepository,
@@ -42,6 +43,7 @@ class ProfileViewModel @Inject constructor(
 
     private var loadedUserId: Long? = null
 
+    /** Ładuje profil bieżącego konta i jego wydarzenia. */
     fun loadMe() = viewModelScope.launch {
         _state.update { it.copy(isLoading = true, error = null, isMe = true) }
         repository.getMe()
@@ -61,6 +63,11 @@ class ProfileViewModel @Inject constructor(
             }
     }
 
+    /**
+     * Ładuje publiczny profil wskazanego konta i dane relacji z oglądającym.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     fun loadUser(userId: Long) = viewModelScope.launch {
         if (state.value.isChangingFollow) return@launch
         val currentUserId = repository.currentUserId()
@@ -87,6 +94,7 @@ class ProfileViewModel @Inject constructor(
             }
     }
 
+    /** Zmienia bieżącą relację obserwowania i odświeża stan widoku. */
     fun toggleFollow() = viewModelScope.launch {
         val targetUserId = loadedUserId ?: return@launch
         val current = _state.value
@@ -115,10 +123,12 @@ class ProfileViewModel @Inject constructor(
             }
     }
 
+    /** Przełącza prezentację wydarzeń między listą a siatką. */
     fun toggleView() {
         _state.update { it.copy(selectedViewIsGrid = !it.selectedViewIsGrid) }
     }
 
+    /** Inicjuje otwarcie rozmowy bezpośredniej z oglądanym użytkownikiem. */
     fun openChat() = viewModelScope.launch {
         val peerId = loadedUserId ?: return@launch
         val current = _state.value
@@ -129,6 +139,7 @@ class ProfileViewModel @Inject constructor(
             .onFailure { error -> _state.update { it.copy(openingChat = false, error = error.chatMessage()) } }
     }
 
+    /** Czyści jednorazowy identyfikator otwartej rozmowy. */
     fun consumeOpenedChat() {
         _state.update { it.copy(openedChatId = null) }
     }

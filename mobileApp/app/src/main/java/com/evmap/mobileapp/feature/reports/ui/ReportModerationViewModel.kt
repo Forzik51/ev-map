@@ -18,6 +18,7 @@ import javax.inject.Inject
 
 internal const val MAX_DECISION_REASON_LENGTH = 500
 
+/** Szczegóły zgłoszenia i stan roboczej decyzji moderatora. */
 data class ReportModerationUiState(
     val details: ReportDetailsDto? = null,
     val loading: Boolean = true,
@@ -37,6 +38,7 @@ data class ReportModerationUiState(
         get() = canDecide && details?.decisions?.isEmpty() == true
 }
 
+/** Ładuje zgłoszenie, waliduje decyzję i obsługuje zmianę stanu lub konflikt. */
 @HiltViewModel
 class ReportModerationViewModel @Inject constructor(
     savedState: SavedStateHandle,
@@ -47,6 +49,7 @@ class ReportModerationViewModel @Inject constructor(
     val state = _state.asStateFlow()
     private var loadJob: Job? = null
 
+    /** Pobiera aktualne szczegóły zgłoszenia i stan zapisanej decyzji. */
     fun refresh() {
         val current = state.value
         if (current.saving || current.deleting || current.deleted || loadJob?.isActive == true) return
@@ -77,21 +80,25 @@ class ReportModerationViewModel @Inject constructor(
         }
     }
 
+    /** Wybiera status końcowy roboczej decyzji moderatora. */
     fun chooseOutcome(outcome: ReportStatus) {
         if (!state.value.canDecide || outcome == ReportStatus.OPEN) return
         _state.update { it.copy(outcome = outcome, reason = "", actionError = null, message = null) }
     }
 
+    /** Zmienia treść roboczego uzasadnienia decyzji moderatora. */
     fun editReason(reason: String) {
         if (state.value.saving) return
         _state.update { it.copy(reason = reason, actionError = null) }
     }
 
+    /** Porzuca niezapisaną decyzję moderacyjną. */
     fun cancelDecision() {
         if (state.value.saving) return
         _state.update { it.copy(outcome = null, reason = "", actionError = null) }
     }
 
+    /** Waliduje i wysyła decyzję dla bieżącego zgłoszenia. */
     fun submitDecision() {
         val current = state.value
         val outcome = current.outcome ?: return
@@ -109,6 +116,7 @@ class ReportModerationViewModel @Inject constructor(
         }
     }
 
+    /** Zleca usunięcie zgłoszenia, a wynik operacji przekazuje do ekranu. */
     fun delete() {
         if (!state.value.canDelete) return
         _state.update { it.copy(deleting = true, actionError = null, message = null) }
@@ -119,6 +127,7 @@ class ReportModerationViewModel @Inject constructor(
         }
     }
 
+    /** Aktualizuje stan ekranu moderacji po błędzie operacji lub konflikcie. */
     private fun handleActionError(error: Throwable, conflictMessage: String) {
         val conflict = (error as? HttpException)?.code() == 409
         val unavailable = error.reportUnavailable()
@@ -135,5 +144,6 @@ class ReportModerationViewModel @Inject constructor(
         if (conflict) refresh()
     }
 
+    /** Rozpoznaje odpowiedź oznaczającą niedostępność zgłoszenia. */
     private fun Throwable.reportUnavailable() = (this as? HttpException)?.code() in listOf(401, 403, 404)
 }

@@ -13,8 +13,23 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class PasswordResetStep { EMAIL, CODE, PASSWORD, SUCCESS }
+/** Etapy formularza odzyskiwania hasła od podania adresu do potwierdzenia. */
+enum class PasswordResetStep {
+    /** Wskazuje etap wprowadzania adresu e-mail. */
+    EMAIL,
+/** Wskazuje etap weryfikacji otrzymanego kodu. */
+CODE,
+/** Wskazuje etap ustawiania nowego hasła. */
+PASSWORD,
+/** Potwierdza zakończoną zmianę hasła. */
+SUCCESS }
 
+/**
+ * Stan formularza odzyskiwania z etapem, polami, błędem i licznikiem ponowienia.
+ *
+ * @property email adres poczty elektronicznej konta.
+ * @property code kod weryfikacyjny przekazany przez użytkownika.
+ */
 data class PasswordResetUiState(
     val step: PasswordResetStep = PasswordResetStep.EMAIL,
     val email: String = "",
@@ -26,6 +41,7 @@ data class PasswordResetUiState(
     val resendSeconds: Long = 0,
 )
 
+/** Zarządza etapami formularza, walidacją i odliczaniem czasu do ponownego wysłania kodu. */
 @HiltViewModel
 class PasswordResetViewModel @Inject constructor(private val gateway: PasswordResetGateway) : ViewModel() {
     private val _state = MutableStateFlow(PasswordResetUiState())
@@ -36,11 +52,16 @@ class PasswordResetViewModel @Inject constructor(private val gateway: PasswordRe
     private var operation: Job? = null
     private var cooldown: Job? = null
 
+    /** Aktualizuje roboczą wartość formularza: adres e-mail. */
     fun updateEmail(value: String) { if (!_state.value.loading) _state.update { it.copy(email = value, error = null) } }
+    /** Aktualizuje roboczą wartość formularza: kod weryfikacyjny. */
     fun updateCode(value: String) { if (!_state.value.loading) _state.update { it.copy(code = value.filter(Char::isDigit).take(8), error = null) } }
+    /** Aktualizuje roboczą wartość formularza: hasło. */
     fun updatePassword(value: String) { if (!_state.value.loading) _state.update { it.copy(password = value, error = null) } }
+    /** Aktualizuje roboczą wartość formularza: potwierdzenie hasła. */
     fun updateConfirmation(value: String) { if (!_state.value.loading) _state.update { it.copy(confirmation = value, error = null) } }
 
+    /** Waliduje adres i żąda wysłania kodu odzyskiwania hasła. */
     fun sendCode() {
         val state = _state.value
         if (state.loading || state.resendSeconds > 0 || state.step !in setOf(PasswordResetStep.EMAIL, PasswordResetStep.CODE)) return
@@ -60,6 +81,7 @@ class PasswordResetViewModel @Inject constructor(private val gateway: PasswordRe
         }
     }
 
+    /** Sprawdza kod odzyskiwania i pobiera uprawnienie do ustawienia nowego hasła. */
     fun verifyCode() {
         val state = _state.value
         if (state.loading || state.step != PasswordResetStep.CODE) return
@@ -77,6 +99,7 @@ class PasswordResetViewModel @Inject constructor(private val gateway: PasswordRe
         }
     }
 
+    /** Waliduje nowe hasło i przekazuje je wraz z potwierdzonym uprawnieniem odzyskiwania. */
     fun savePassword() {
         val state = _state.value
         if (state.loading || state.step != PasswordResetStep.PASSWORD) return
@@ -99,6 +122,7 @@ class PasswordResetViewModel @Inject constructor(private val gateway: PasswordRe
         }
     }
 
+    /** Przywraca pierwszy etap odzyskiwania i usuwa poprzednie dane robocze. */
     fun restart() {
         operation?.cancel()
         requestId = null
@@ -106,6 +130,7 @@ class PasswordResetViewModel @Inject constructor(private val gateway: PasswordRe
         _state.value = PasswordResetUiState(email = _state.value.email, resendSeconds = _state.value.resendSeconds)
     }
 
+    /** Przekłada błąd na stan formularza odzyskiwania hasła wraz z możliwością ponowienia. */
     private fun failed(error: Throwable) {
         if (error is PasswordResetFailure && error.code == "INVALID_OR_EXPIRED_RESET_TOKEN") {
             requestId = null
@@ -115,6 +140,7 @@ class PasswordResetViewModel @Inject constructor(private val gateway: PasswordRe
         (error as? PasswordResetFailure)?.retryAfterSeconds?.let(::startCooldown)
     }
 
+    /** Aktualizuje licznik dozwolonego ponowienia żądania kodu. */
     private fun startCooldown(seconds: Long) {
         cooldown?.cancel()
         _state.update { it.copy(resendSeconds = seconds.coerceIn(0, 3600)) }

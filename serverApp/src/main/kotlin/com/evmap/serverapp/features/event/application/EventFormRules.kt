@@ -7,8 +7,14 @@ import java.text.Normalizer
 import java.time.ZoneId
 import java.util.Locale
 
+/** Normalizuje etykietę tagu na potrzeby porównania i zapisu. */
 fun normalizedTag(value: String): String = Normalizer.normalize(value.trim().replace(Regex("\\s+"), " "), Normalizer.Form.NFKC).lowercase(Locale.ROOT)
 
+/**
+ * Dodaje warunek dopasowania tagów i odpowiadające mu parametry SQL.
+ *
+ * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+ */
 fun addTagFilter(tags: List<String>,conditions: MutableList<String>,bindings: MutableList<Any>) {
     if(tags.isEmpty()) return
     if(tags.size>5 || tags.any { it.trim().length !in 1..30 }) throw FormValidationException(mapOf("tags" to "До 5 тегів, кожен до 30 символів"))
@@ -17,6 +23,11 @@ fun addTagFilter(tags: List<String>,conditions: MutableList<String>,bindings: Mu
     bindings.addAll(names)
 }
 
+/**
+ * Przekształca zaakceptowane dane formularza w domenowe wydarzenie.
+ *
+ * @param userId identyfikator konta użytkownika.
+ */
 fun CreateEvent.toEvent(userId: Long, id: Long? = null): Event {
     val fields = linkedMapOf<String,String>()
     if (name.trim().length !in 1..100) fields["name"] = "Укажіть назву до 100 символів"

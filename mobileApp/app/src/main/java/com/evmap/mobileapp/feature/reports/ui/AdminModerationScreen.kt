@@ -36,6 +36,12 @@ import androidx.compose.ui.Modifier
 import com.evmap.mobileapp.core.data.dto.ReportStatus
 import core.designsystem.Spacing
 
+/**
+ * Pokazuje panel zgłoszeń, propozycji kategorii i wysyłki e-mail dla administratora.
+ *
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AdminModerationScreen(

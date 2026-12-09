@@ -1,5 +1,6 @@
 package core.ui.model
 
+/** Model prezentacji karty wydarzenia z danymi do wyświetlenia w interfejsie. */
 @kotlinx.serialization.Serializable
 data class EventUi(
     val id: String,

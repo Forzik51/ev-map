@@ -6,6 +6,7 @@ import com.evmap.mobileapp.feature.feed.data.toAbsoluteMediaUrl
 import core.ui.model.EventUi
 import core.ui.model.MapPinUi
 
+/** Przekształca pozycję mapy z API w znacznik prezentacji. */
 fun MapEventItemDto.toMapPinUi(): MapPinUi =
     MapPinUi(
         id = eventId.toString(),
@@ -15,6 +16,7 @@ fun MapEventItemDto.toMapPinUi(): MapPinUi =
         geometry = regionGeoJson,
     )
 
+/** Przygotowuje dane wydarzenia zwrócone przez API do prezentacji na ekranie. */
 fun MapEventDetailsDto.toEventUi(): EventUi =
     EventUi(
         id = eventId.toString(),

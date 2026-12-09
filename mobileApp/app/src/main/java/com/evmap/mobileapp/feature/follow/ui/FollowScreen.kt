@@ -33,6 +33,14 @@ import core.designsystem.Spacing
 import core.ui.components.AppBottomBar
 import core.ui.components.UserListItem
 
+/**
+ * Wyświetla listę obserwujących lub obserwowanych użytkowników wraz z akcjami relacji.
+ *
+ * @param onToggleFollow akcja zmiany relacji obserwowania wskazanej osoby.
+ * @param onRetry akcja ponowienia nieudanego pobrania.
+ * @param onNavigate akcja przejścia do wskazanej trasy.
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FollowScreen(

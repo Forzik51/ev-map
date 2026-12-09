@@ -6,6 +6,7 @@ import com.evmap.serverapp.features.auth.application.InvalidRefreshTokenExceptio
 import com.evmap.serverapp.features.auth.application.InvalidPasswordResetCode
 import com.evmap.serverapp.features.auth.application.InvalidPasswordResetToken
 import com.evmap.serverapp.features.auth.application.PasswordResetRateLimited
+import com.evmap.serverapp.features.auth.application.AuthRateLimited
 import org.springframework.http.ResponseEntity
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
@@ -14,12 +15,22 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
+/** Tłumaczy wyjątki obszaru uwierzytelniania i odzyskiwania hasła na odpowiedzi HTTP używane przez klienta. */
 @RestControllerAdvice(assignableTypes = [AuthController::class])
 class AuthApiExceptionHandler {
+    /** Zwraca stan HTTP 429 i czas ponowienia po wyczerpaniu limitu uwierzytelniania. */
+    @ExceptionHandler(AuthRateLimited::class)
+    fun handleAuthRateLimit(ex: AuthRateLimited): ResponseEntity<Map<String, Any>> =
+        ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+            .header("Retry-After", ex.retryAfterSeconds.toString())
+            .body(mapOf("code" to "AUTH_RATE_LIMITED", "message" to ex.message.orEmpty(), "retryAfterSeconds" to ex.retryAfterSeconds))
+
+    /** Zamienia konflikt stanu lub danych na odpowiedź HTTP dla klienta. */
     @ExceptionHandler(DataIntegrityViolationException::class)
     @ResponseStatus(HttpStatus.CONFLICT)
     fun handleConflict(): Map<String, String> = mapOf("message" to "Account details are already in use")
 
+    /** Przekształca odrzucony kod lub token odzyskiwania w odpowiedź API. */
     @ExceptionHandler(InvalidPasswordResetCode::class, InvalidPasswordResetToken::class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun handleReset(ex: RuntimeException): Map<String, String> = mapOf(
@@ -27,17 +38,20 @@ class AuthApiExceptionHandler {
         "message" to ex.message.orEmpty(),
     )
 
+    /** Przekazuje informację o ograniczeniu żądań i czasie do ponowienia. */
     @ExceptionHandler(PasswordResetRateLimited::class)
     fun handleRateLimit(ex: PasswordResetRateLimited): ResponseEntity<Map<String, Any>> =
         ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
             .header("Retry-After", ex.retryAfterSeconds.toString())
             .body(mapOf("code" to "RESET_RATE_LIMITED", "message" to ex.message.orEmpty(), "retryAfterSeconds" to ex.retryAfterSeconds))
 
+    /** Zwraca błąd uwierzytelnienia dla odrzuconych danych lub tokenu sesji. */
     @ExceptionHandler(InvalidCredentialsException::class, InvalidRefreshTokenException::class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     fun handleUnauthorized(ex: RuntimeException): Map<String, String> =
         mapOf("message" to (ex.message ?: "Unauthorized"))
 
+    /** Przekazuje błędy walidacji w formacie odpowiedzi API. */
     @ExceptionHandler(MethodArgumentNotValidException::class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun handleValidation(ex: MethodArgumentNotValidException): Map<String, Any> {

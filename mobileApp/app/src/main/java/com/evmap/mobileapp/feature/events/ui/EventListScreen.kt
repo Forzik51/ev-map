@@ -39,11 +39,18 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import feature.events.ui.components.EventCard
 import javax.inject.Inject
 
+/** Udostępnia stronicowany katalog wydarzeń ekranowi listy. */
 @HiltViewModel
 class EventListViewModel @Inject constructor(repository: EventsRepository) : ViewModel() {
     val events = repository.catalog().cachedIn(viewModelScope)
 }
 
+/**
+ * Wyświetla stronicowany katalog wydarzeń i stany pobierania.
+ *
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ * @param onSave akcja zapisu wybranej pozycji lub bieżącego formularza.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventListScreen(
@@ -105,6 +112,11 @@ fun EventListScreen(
     }
 }
 
+/**
+ * Wyświetla błąd pobierania katalogu i umożliwia ponowienie.
+ *
+ * @param onRetry akcja ponowienia nieudanego pobrania.
+ */
 @Composable
 private fun CatalogError(message: String, onRetry: () -> Unit) {
     Column(Modifier.padding(Spacing.m), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -7,6 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import core.designsystem.Spacing
 
+/**
+ * Wyświetla nagłówek sekcji i jej akcję dodatkową.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun SectionHeader(
     text: String,

@@ -36,6 +36,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
+/** Udostępnia operacje wydarzeń, ocen, komentarzy i zdjęć przez API HTTP. */
 @RestController
 @RequestMapping("/api/events")
 class EventController(
@@ -55,30 +56,50 @@ class EventController(
     private val removeShare: RemoveShare,
     private val currentUserProvider: CurrentUserProvider,
 ) {
+    /** Waliduje żądanie publikacji i przekazuje je do zapisu dla bieżącego organizatora. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun create(@Valid @RequestBody dto: CreateEvent): Long =
         createEvent.handle(dto, currentUserProvider.get().id)
 
+    /** Pobiera kategorie używane przy obsłudze wydarzeń, ocen, komentarzy i zdjęć. */
     @GetMapping("/categories")
     fun getAllCategories(): List<ViewEventCategory> = getAllEventCategories.handle()
 
+    /** Zwraca szczegóły wraz z oceną i stanem udostępnienia zalogowanego odbiorcy. */
     @GetMapping("/{id}")
     fun getById(@PathVariable id: Long): ViewEvent =
         getEventById.handleForViewer(id, currentUserProvider.get().id)
 
+    /**
+     * Pobiera zestawienie wydarzeń i ich danych powiązanych dostępne w tym punkcie odczytu.
+     *
+     * @param pageable parametry strony i kolejności wyników.
+     */
     @GetMapping
     fun getAll(
         @PageableDefault(size = 20)
         pageable: Pageable
     ): Page<ViewEvent> = getAllEventsByUser.handle(pageable)
 
+    /**
+     * Pobiera stronę chronologicznego zestawienia wydarzeń.
+     *
+     * @param pageable parametry strony i kolejności wyników.
+     */
     @GetMapping("/line")
     fun getLine(
         @PageableDefault(size = 20)
         pageable: Pageable
     ): Page<ViewEvent> = getEventsLine.handle(pageable)
 
+    /**
+     * Pobiera stronę strumienia wydarzeń dla zalogowanego użytkownika.
+     *
+     * @param lat szerokość geograficzna w stopniach.
+     * @param lng długość geograficzna w stopniach.
+     * @param pageable parametry strony i kolejności wyników.
+     */
     @GetMapping("/feed")
     fun getFeed(
         @RequestParam(required = false) lat: Double?,
@@ -88,6 +109,11 @@ class EventController(
     ): Page<ViewEvent> =
         getPersonalizedEvents.handle(currentUserProvider.get().id, lat, lng, pageable)
 
+    /**
+     * Pobiera stronę komentarzy dla wskazanego wydarzenia.
+     *
+     * @param pageable parametry strony i kolejności wyników.
+     */
     @GetMapping("/{id}/comments")
     fun getCommentsByEvent(
         @PathVariable id: Long,
@@ -95,6 +121,11 @@ class EventController(
         pageable: Pageable
     ): Page<ViewEventComment> = getCommentsByEventId.handle(id, pageable)
 
+    /**
+     * Pobiera stronę ocen dla wskazanego wydarzenia.
+     *
+     * @param pageable parametry strony i kolejności wyników.
+     */
     @GetMapping("/{id}/reactions")
     fun getReactionsByEvent(
         @PathVariable id: Long,
@@ -102,6 +133,7 @@ class EventController(
         pageable: Pageable
     ): Page<ViewEventReaction> = getReactionsByEventId.handle(id, pageable)
 
+    /** Aktualizuje dane wydarzenia. */
     @PatchMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun update(@PathVariable id: Long, @Valid @RequestBody dto: CreateEvent) {
@@ -113,6 +145,7 @@ class EventController(
         updateEvent.handle(id, dto, existing.userId)
     }
 
+    /** Sprawdza uprawnienia do zarządzania i usuwa wskazane wydarzenie. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun delete(@PathVariable id: Long) {
@@ -124,6 +157,7 @@ class EventController(
         deleteEvent.handle(id)
     }
 
+    /** Zapisuje komentarz do wybranego wydarzenia. */
     @PostMapping("/{id}/comments")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun comment(
@@ -133,6 +167,7 @@ class EventController(
         addComment.handle(id, currentUserProvider.get().id, comment)
     }
 
+    /** Przekazuje ocenę wydarzenia do zapisu. */
     @PostMapping("/{id}/reactions")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun react(
@@ -142,12 +177,14 @@ class EventController(
         addReaction.handle(id, currentUserProvider.get().id, reaction)
     }
 
+    /** Rejestruje udostępnienie wydarzenia przez zalogowanego użytkownika. */
     @PostMapping("/{id}/shares")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun share(@PathVariable id: Long) {
         addShare.handle(id, currentUserProvider.get().id)
     }
 
+    /** Cofa udostępnienie wskazanego wydarzenia bieżącego użytkownika. */
     @DeleteMapping("/{id}/shares")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun unshare(@PathVariable id: Long) {

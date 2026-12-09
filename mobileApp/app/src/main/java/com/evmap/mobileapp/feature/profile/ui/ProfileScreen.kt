@@ -22,6 +22,15 @@ import feature.events.ui.components.EventGridCard
 import feature.profile.ui.components.ProfileHeader
 import feature.profile.ui.components.ProfileViewToggle
 
+/**
+ * Wyświetla profil i wydarzenia, pozwalając zmienić sposób prezentacji.
+ *
+ * @param onFollowToggle akcja zaobserwowania lub przestania obserwować bieżący profil.
+ * @param onNavigateUp akcja powrotu w grafie nawigacji.
+ * @param onNavigate akcja przejścia do wskazanej trasy.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ * @param onRetry akcja ponowienia nieudanego pobrania.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
@@ -95,6 +104,7 @@ fun ProfileScreen(
     }
 }
 
+/** Prezentuje wynik lub błąd stronicowania wydarzeń w profilu. */
 @Composable
 private fun ProfileEventStatus(events: LazyPagingItems<FeedItemUi>) {
     val refresh = events.loadState.refresh

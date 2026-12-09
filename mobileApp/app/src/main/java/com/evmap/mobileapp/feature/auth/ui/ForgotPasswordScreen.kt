@@ -22,6 +22,12 @@ import core.ui.components.AuthTextField
 import core.ui.components.FormScaffold
 import core.ui.components.PrimaryButton
 
+/**
+ * Pobiera adres e-mail do rozpoczęcia odzyskiwania hasła.
+ *
+ * @param email adres poczty elektronicznej konta.
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ */
 @Preview(showBackground = true)
 @Composable
 fun ForgotPasswordScreen(

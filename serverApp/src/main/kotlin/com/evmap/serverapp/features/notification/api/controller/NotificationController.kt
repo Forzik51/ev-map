@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
+/** Udostępnia operacje wysyłki powiadomień e-mail przez API HTTP. */
 @Validated
 @RestController
 @RequestMapping("/api/notifications/email")
@@ -24,12 +25,18 @@ class NotificationController(
     private val sendEmailToUserById: SendEmailToUserById,
     private val currentUserProvider: CurrentUserProvider,
 ) {
+    /** Uruchamia wysyłkę wiadomości do wszystkich odbiorców. */
     @PostMapping("/all")
     fun sendToAll(@Valid @RequestBody dto: SendEmailRequest): EmailDeliverySummary {
         currentUserProvider.requireAdmin()
         return sendEmailToAllUsers.handle(dto)
     }
 
+    /**
+     * Przekazuje wiadomość do odbiorcy wskazanego identyfikatorem.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @PostMapping("/user/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun sendToUserById(@PathVariable @Positive userId: Long, @Valid @RequestBody dto: SendEmailRequest) {

@@ -20,6 +20,11 @@ import com.evmap.mobileapp.R
 import core.ui.components.AppIcon
 import core.ui.components.AppSymbol
 
+/**
+ * Wyświetla nagłówek multimedialny wydarzenia.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun MediaHeader(media: List<String>, onAddClick: (() -> Unit)? = null, onRemoveAt: ((Int) -> Unit)? = null, modifier: Modifier = Modifier) {
     if (media.isEmpty()) {

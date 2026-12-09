@@ -41,6 +41,13 @@ import feature.explore.ExploreSort
 import feature.explore.ExploreTab
 import feature.explore.ExploreUiState
 
+/**
+ * Przedstawia wyniki osób i wydarzeń, zakładki, historię oraz filtry wyszukiwania.
+ *
+ * @param onQueryChange akcja przekazująca nowy tekst wyszukiwania.
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ * @param onSaveEvent akcja rozpoczęcia zapisywania wskazanego wydarzenia na listę.
+ */
 @Composable
 fun ExploreScreen(
     uiState: ExploreUiState,
@@ -174,6 +181,7 @@ fun ExploreScreen(
     }
 }
 
+/** Wyświetla stan ładowania, brak wyników albo błąd wyszukiwania. */
 @Composable
 private fun SearchStatus(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().padding(Spacing.m), contentAlignment = Alignment.Center) {
@@ -181,6 +189,7 @@ private fun SearchStatus(content: @Composable () -> Unit) {
     }
 }
 
+/** Renderuje przykładową zawartość wyszukiwania w podglądzie Compose. */
 @Preview(showBackground = true)
 @Composable
 private fun ExploreScreenPreview() {

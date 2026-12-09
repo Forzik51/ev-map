@@ -13,6 +13,12 @@ import androidx.compose.ui.unit.dp
 import core.designsystem.Spacing
 import androidx.compose.foundation.layout.PaddingValues
 
+/**
+ * Wyświetla główną akcję formularza z uwzględnieniem stanu dostępności.
+ *
+ * @param onClick akcja wykonywana po naciśnięciu elementu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 fun PrimaryButton(
     text: String,

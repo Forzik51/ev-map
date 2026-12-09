@@ -36,6 +36,7 @@ import org.junit.Test
 import retrofit2.Retrofit
 import java.io.IOException
 
+/** Grupuje scenariusze testowe dotyczące wyszukiwania osób i wydarzeń. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExploreViewModelTest {
     private val dispatcher = StandardTestDispatcher()
@@ -44,13 +45,16 @@ class ExploreViewModelTest {
     private var failCategories = false
     private lateinit var viewModel: ExploreViewModel
 
+    /** Przygotowuje zależności i stan przed każdym testem wyszukiwania osób i wydarzeń. */
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
 
+    /** Usuwa skutki testu i przywraca ustawienia użyte podczas przygotowania. */
     @After fun tearDown() {
         viewModel.viewModelScope.cancel()
         Dispatchers.resetMain()
     }
 
+    /** Sprawdza zachowanie zapytania i zakładek oraz wysyłanie obsługiwanych parametrów filtrów. */
     @Test fun `navigation preserves query and tabs and filters send supported parameters`() = runTest(dispatcher) {
         val query = "музика & # %2F + ?"
         viewModel = createViewModel(query)
@@ -86,6 +90,7 @@ class ExploreViewModelTest {
         assertEquals(1, categoryAttempts)
     }
 
+    /** Sprawdza odroczenie wyszukiwania i ignorowanie spóźnionych odpowiedzi. */
     @Test fun `typing debounces and an old response cannot replace the latest results`() = runTest(dispatcher) {
         val oldResponse = CompletableDeferred<SearchResponseDto>()
         api.respond = { query ->
@@ -115,6 +120,7 @@ class ExploreViewModelTest {
         assertNull(viewModel.state.value.error)
     }
 
+    /** Sprawdza możliwość ponowienia początkowego wyszukiwania osób i pobrania kategorii. */
     @Test fun `initial username search and category loading can be retried after failure`() = runTest(dispatcher) {
         api.respond = { throw IOException("Offline") }
         viewModel = createViewModel("@alice")
@@ -139,6 +145,7 @@ class ExploreViewModelTest {
         assertEquals(7L, viewModel.state.value.categories?.single()?.id)
     }
 
+    /** Sprawdza otwarcie panelu filtrów z kategorią wskazaną w odnośniku. */
     @Test fun `category link opens the filter sheet with its selection`() = runTest(dispatcher) {
         viewModel = createViewModel(arguments = mapOf("category" to "7", "filters" to true))
         runCurrent()
@@ -147,6 +154,7 @@ class ExploreViewModelTest {
         assertTrue(api.requests.isEmpty())
     }
 
+    /** Sprawdza otwarcie wyszukiwania osób dla nowej wiadomości bez żądania z pustym zapytaniem. */
     @Test fun `new message opens people search without submitting an empty query`() = runTest(dispatcher) {
         viewModel = createViewModel(arguments = mapOf("tab" to "users"))
         runCurrent()
@@ -154,6 +162,7 @@ class ExploreViewModelTest {
         assertTrue(api.requests.isEmpty())
     }
 
+    /** Sprawdza zapis wyłącznie zatwierdzonych zapytań i deduplikację bez uwzględniania wielkości liter. */
     @Test fun `recent queries contain only submitted searches and deduplicate case insensitively`() = runTest(dispatcher) {
         viewModel = createViewModel()
         viewModel.updateQuery("partial")
@@ -168,10 +177,16 @@ class ExploreViewModelTest {
         assertEquals(listOf("music", "Food", "Meetups", "Walks", "Art"), viewModel.state.value.recentQueries)
     }
 
+    /**
+     * Tworzy model widoku z wstrzykniętymi zależnościami testowymi.
+     *
+     * @param query tekst wyszukiwania.
+     */
     private fun createViewModel(query: String = "", arguments: Map<String, Any?> = emptyMap()): ExploreViewModel {
         val encoded = ExploreFeature.routeForQuery(query).substringAfter('=', "")
         val unusedApi = Retrofit.Builder().baseUrl("http://localhost/").build().create(EventsApi::class.java)
         val eventsApi = object : EventsApi by unusedApi {
+            /** Pobiera kategorie używane przy obsłudze wyszukiwania osób i wydarzeń. */
             override suspend fun getCategories(): List<EventCategoryDto> {
                 categoryAttempts++
                 if (failCategories) throw IOException("Offline")
@@ -185,18 +200,35 @@ class ExploreViewModelTest {
         )
     }
 
+    /** Buduje przykładową odpowiedź zawierającą wydarzenie do testu. */
     private fun eventResult(name: String) = SearchResponseDto(
         type = "events",
         limit = 30,
         events = listOf(SearchEventDto(1, name, "Description", null, "2030-03-22T18:30:00Z", 0.0, 0, null, emptyList())),
     )
 
+    /**
+     * Migawka parametrów żądania przechwyconego przez testowe API wyszukiwania.
+     *
+     * @property query tekst wyszukiwania.
+     */
     private data class SearchRequest(val query: String, val type: String?, val sort: String?, val categories: List<Long>?)
 
+    /** Kontrakt Retrofit określający żądania HTTP dla wyszukiwania osób i wydarzeń. */
     private class FakeSearchApi : SearchApi {
         val requests = mutableListOf<SearchRequest>()
         var respond: suspend (String) -> SearchResponseDto = { SearchResponseDto(type = "events", limit = 30) }
 
+        /**
+         * Pobiera wyniki wyszukiwania osób i wydarzeń pasujące do zapytania i obsługiwanych filtrów.
+         *
+         * @param query tekst wyszukiwania.
+         * @param lat szerokość geograficzna w stopniach.
+         * @param lng długość geograficzna w stopniach.
+         * @param limit maksymalna liczba zwracanych elementów.
+         * @param categoryIds identyfikatory kategorii używane do filtrowania.
+         * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+         */
         override suspend fun search(
             query: String, type: String?, lat: Double?, lng: Double?, limit: Int?, sort: String?, categoryIds: List<Long>?, tags: List<String>?,
         ): SearchResponseDto {
@@ -204,7 +236,18 @@ class ExploreViewModelTest {
             return respond(query)
         }
 
+        /**
+         * Pobiera propozycje uzupełnienia zapytania wyszukiwania.
+         *
+         * @param query tekst wyszukiwania.
+         * @param limit maksymalna liczba zwracanych elementów.
+         */
         override suspend fun suggestions(query: String, limit: Int?): List<SearchSuggestionDto> = emptyList()
+        /**
+         * Pobiera popularne frazy dostępne przed wpisaniem zapytania.
+         *
+         * @param limit maksymalna liczba zwracanych elementów.
+         */
         override suspend fun popular(limit: Int?): List<SearchSuggestionDto> = emptyList()
     }
 }

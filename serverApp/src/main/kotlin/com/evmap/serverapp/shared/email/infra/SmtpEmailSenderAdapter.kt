@@ -7,11 +7,13 @@ import org.springframework.mail.SimpleMailMessage
 import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.stereotype.Service
 
+/** Przekazuje wiadomości aplikacji do serwera SMTP. */
 @Service
 class SmtpEmailSenderAdapter(
     private val mailSender: JavaMailSender,
     @Value("\${app.mail.from}") private val fromAddress: String,
 ) : EmailSenderPort {
+    /** Przekazuje wiadomość do wysłania w kontekście operacji. */
     override fun send(message: EmailMessage) {
         val email = SimpleMailMessage().apply {
             from = fromAddress

@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 
+/** Udostępnia operacje zgłaszania wydarzeń i moderacji przez API HTTP. */
 @RestController
 @RequestMapping("/api/reports")
 class ReportController(
@@ -38,26 +39,39 @@ class ReportController(
     private val getReportDetails: GetReportDetails,
     private val currentUserProvider: CurrentUserProvider,
 ) {
+    /** Tworzy nowy zapis zgłoszenia. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun create(@Valid @RequestBody dto: CreateReport): Long =
         createReport.handle(dto, currentUserProvider.get().id)
 
+    /** Pobiera kategorie używane przy obsłudze zgłaszania wydarzeń i moderacji. */
     @GetMapping("/categories")
     fun getAllCategories(): List<ViewReportCategory> = getAllReportCategories.handle()
 
+    /** Pobiera zestawienie zgłoszeń i decyzji dostępne w tym punkcie odczytu. */
     @GetMapping
     fun getAll(@RequestParam(required = false) status: ReportStatus?): List<ViewReport> {
         currentUserProvider.requireAdmin()
         return getAllReports.handle(status)
     }
 
+    /**
+     * Odczytuje dane wskazanego zasobu zgłoszenia.
+     *
+     * @param reportId identyfikator zgłoszenia.
+     */
     @GetMapping("/{reportId}")
     fun getDetails(@PathVariable reportId: Long): ViewReportDetails {
         currentUserProvider.requireAdmin()
         return getReportDetails.handle(reportId)
     }
 
+    /**
+     * Przyjmuje żądane rozstrzygnięcie i aktualizuje stan odpowiedniego zgłoszenia lub propozycji.
+     *
+     * @param reportId identyfikator zgłoszenia.
+     */
     @PostMapping("/{reportId}/decision")
     fun decide(
         @PathVariable reportId: Long,
@@ -67,12 +81,22 @@ class ReportController(
         return decideReport.handle(reportId, currentUserProvider.get().id, request)
     }
 
+    /**
+     * Obsługuje zgodność ze starszą trasą zmiany statusu zgłoszenia.
+     *
+     * @param reportId identyfikator zgłoszenia.
+     */
     @PatchMapping("/{reportId}/status")
     fun legacyStatus(@PathVariable reportId: Long) {
         currentUserProvider.requireAdmin()
         throw ResponseStatusException(HttpStatus.GONE, "Use POST /api/reports/$reportId/decision")
     }
 
+    /**
+     * Usuwa wskazany zapis zgłoszenia.
+     *
+     * @param reportId identyfikator zgłoszenia.
+     */
     @DeleteMapping("/{reportId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun delete(@PathVariable reportId: Long) {

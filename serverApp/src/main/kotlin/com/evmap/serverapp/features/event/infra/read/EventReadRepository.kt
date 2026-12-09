@@ -14,9 +14,11 @@ import org.springframework.stereotype.Repository
 import java.math.BigDecimal
 import java.sql.Timestamp
 
+/** Buduje zapytania odczytu i mapuje odpowiedzi dotyczące wydarzeń i ich danych powiązanych. */
 @Repository
 class EventReadRepository(private val dsl: DSLContext) {
 
+    /** Pobiera kategorie używane przy obsłudze wydarzeń, ocen, komentarzy i zdjęć. */
     fun findAllCategories(): List<ViewEventCategory> =
         dsl.fetch(
             """
@@ -31,6 +33,7 @@ class EventReadRepository(private val dsl: DSLContext) {
             )
         }
 
+    /** Pobiera widok wskazanego wydarzenia i jego dane powiązane. */
     fun findViewById(id: Long): ViewEvent =
         dsl.fetchOne(
             """
@@ -144,6 +147,12 @@ class EventReadRepository(private val dsl: DSLContext) {
             ) cm ON cm.event_id = e.id
     """.trimIndent()
 
+    /**
+     * Odczytuje stronę widoków wydarzeń i danych zbiorczych z opcjonalnym filtrem autora.
+     *
+     * @param pageable parametry strony i kolejności wyników.
+     * @param userId identyfikator konta użytkownika.
+     */
     fun findAllViews(pageable: Pageable, userId: Long? = null): Page<ViewEvent> {
         val where = if (userId == null) "" else "WHERE e.user_id = ?"
         val filter = listOfNotNull(userId).toTypedArray()
@@ -157,6 +166,11 @@ class EventReadRepository(private val dsl: DSLContext) {
         return PageImpl(items, pageable, total)
     }
 
+    /**
+     * Odczytuje widoki wydarzeń zapisanych na określonej liście.
+     *
+     * @param listId identyfikator zapisanej listy.
+     */
     fun findSavedListViews(listId: Long): List<ViewEvent> = mapEventViews(dsl.fetch(
         """
         $eventViewSelect
@@ -166,6 +180,7 @@ class EventReadRepository(private val dsl: DSLContext) {
         listId,
     ))
 
+    /** Przekształca wiersze wydarzeń w odpowiedzi z dołączonymi kategoriami. */
     private fun mapEventViews(recs: List<Record>): List<ViewEvent> {
         val eventIds = recs.mapNotNull { it.get("id", Long::class.java) }
         val categoriesByEventId = findCategoriesByEventIds(eventIds)
@@ -197,6 +212,14 @@ class EventReadRepository(private val dsl: DSLContext) {
 
     }
 
+    /**
+     * Odczytuje stronę widoków wydarzeń dla spersonalizowanego strumienia.
+     *
+     * @param userId identyfikator konta użytkownika.
+     * @param lat szerokość geograficzna w stopniach.
+     * @param lng długość geograficzna w stopniach.
+     * @param pageable parametry strony i kolejności wyników.
+     */
     fun findPersonalizedViews(userId: Long, lat: Double?, lng: Double?, pageable: Pageable): Page<ViewEvent> {
         val distanceSelect = if (lat != null && lng != null) {
             """
@@ -314,10 +337,31 @@ class EventReadRepository(private val dsl: DSLContext) {
         return PageImpl(items, pageable, total)
     }
 
+    /**
+     * Sprawdza, czy wskazany użytkownik udostępnił wydarzenie.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param userId identyfikator konta użytkownika.
+     */
+    fun isSharedBy(eventId: Long, userId: Long): Boolean =
+        dsl.fetchOne("SELECT 1 FROM repost WHERE event_id = ? AND user_id = ?", eventId, userId) != null
+
+    /**
+     * Odczytuje indywidualną ocenę wydarzenia wystawioną przez użytkownika.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param userId identyfikator konta użytkownika.
+     */
     fun findUserRating(eventId: Long, userId: Long): Double? =
         (dsl.fetchOne("SELECT rating FROM rating WHERE event_id = ? AND user_id = ?", eventId, userId)?.get(0) as? Number)
             ?.toDouble()
 
+    /**
+     * Pobiera stronicowane komentarze wskazanego wydarzenia.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param pageable parametry strony i kolejności wyników.
+     */
     fun findCommentsByEventId(eventId: Long, pageable: Pageable): Page<ViewEventComment> {
         ensureEventExists(eventId)
 
@@ -364,6 +408,12 @@ class EventReadRepository(private val dsl: DSLContext) {
         return PageImpl(items, pageable, total)
     }
 
+    /**
+     * Odczytuje stronę ocen należących do wskazanego wydarzenia.
+     *
+     * @param eventId identyfikator wydarzenia.
+     * @param pageable parametry strony i kolejności wyników.
+     */
     fun findReactionsByEventId(eventId: Long, pageable: Pageable): Page<ViewEventReaction> {
         ensureEventExists(eventId)
 
@@ -401,11 +451,21 @@ class EventReadRepository(private val dsl: DSLContext) {
         return PageImpl(items, pageable, total)
     }
 
+    /**
+     * Sprawdza istnienie wydarzenia przed odczytem lub zapisem danych zależnych.
+     *
+     * @param eventId identyfikator wydarzenia.
+     */
     private fun ensureEventExists(eventId: Long) {
         val exists = dsl.fetchOne("SELECT 1 FROM event WHERE id = ?", eventId) != null
         if (!exists) throw EventNotFoundException(eventId)
     }
 
+    /**
+     * Pobiera kategorie dla wskazanych wydarzeń w jednym zapytaniu.
+     *
+     * @param eventIds identyfikatory wydarzeń.
+     */
     private fun findCategoriesByEventIds(eventIds: List<Long>): Map<Long, List<ViewEventCategory>> {
         if (eventIds.isEmpty()) return emptyMap()
 
@@ -432,6 +492,7 @@ class EventReadRepository(private val dsl: DSLContext) {
             )
     }
 
+    /** Odczytuje liczbę rekordów z wyniku zapytania pomocniczego. */
     private fun countValue(record: Record, alias: String): Int =
         (record.get(alias) as? Number)?.toInt() ?: 0
 }

@@ -1,10 +1,17 @@
 package com.evmap.mobileapp.core.data.dto
 
+/** Reprezentuje kategorię zwróconą przez wyszukiwanie w kontrakcie API. */
 data class SearchCategoryDto(
     val id: Long,
     val name: String,
 )
 
+/**
+ * Reprezentuje wydarzenie zwrócone w wynikach wyszukiwania w kontrakcie API.
+ *
+ * @property distanceMeters odległość od punktu zapytania w metrach.
+ * @property timeZone identyfikator strefy czasowej harmonogramu.
+ */
 data class SearchEventDto(
     val id: Long,
     val name: String,
@@ -22,6 +29,11 @@ data class SearchEventDto(
     val timeZone: String = "UTC",
 )
 
+/**
+ * Reprezentuje skrócony profil zwrócony przez wyszukiwanie w kontrakcie API.
+ *
+ * @property username nazwa użytkownika.
+ */
 data class SearchUserDto(
     val id: Long,
     val username: String,
@@ -30,6 +42,11 @@ data class SearchUserDto(
     val pageDescription: String,
 )
 
+/**
+ * Reprezentuje lokalizację zwróconą w wynikach wyszukiwania w kontrakcie API.
+ *
+ * @property categoryId identyfikator wybranej kategorii.
+ */
 data class SearchLocationDto(
     val id: Long,
     val name: String,
@@ -37,6 +54,11 @@ data class SearchLocationDto(
     val categoryName: String?,
 )
 
+/**
+ * Zestaw wyników wyszukiwania podzielony na obsługiwane rodzaje.
+ *
+ * @property limit maksymalna liczba zwracanych elementów.
+ */
 data class SearchResponseDto(
     val type: String,
     val limit: Int,
@@ -46,6 +68,7 @@ data class SearchResponseDto(
     val categories: List<SearchCategoryDto> = emptyList(),
 )
 
+/** Reprezentuje podpowiedź używaną podczas wyszukiwania w kontrakcie API. */
 data class SearchSuggestionDto(
     val type: String,
     val value: String,

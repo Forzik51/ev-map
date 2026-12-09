@@ -1,5 +1,11 @@
 package com.evmap.serverapp.features.search.api.dto
 
+/**
+ * Reprezentuje wydarzenie zwrócone w wynikach wyszukiwania w kontrakcie API.
+ *
+ * @property distanceMeters odległość od punktu zapytania w metrach.
+ * @property timeZone identyfikator strefy czasowej harmonogramu.
+ */
 data class ViewSearchEvent(
     val id: Long,
     val name: String,

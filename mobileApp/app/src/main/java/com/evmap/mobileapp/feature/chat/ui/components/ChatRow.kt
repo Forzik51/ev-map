@@ -15,6 +15,13 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import core.designsystem.Spacing
 
+/**
+ * Pokazuje rozmowę, ostatnią wiadomość i liczbę nieprzeczytanych wpisów.
+ *
+ * @param onClick akcja wykonywana po naciśnięciu elementu.
+ * @param onLongPress akcja wykonywana po przytrzymaniu elementu.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChatRow(

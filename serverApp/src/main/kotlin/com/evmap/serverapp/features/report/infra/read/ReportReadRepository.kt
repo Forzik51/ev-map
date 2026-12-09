@@ -10,10 +10,12 @@ import org.jooq.Record
 import org.springframework.stereotype.Repository
 import java.time.OffsetDateTime
 
+/** Buduje zapytania odczytu i mapuje odpowiedzi dotyczące zgłoszeń i decyzji. */
 @Repository
 class ReportReadRepository(
     private val dsl: DSLContext
 ) {
+    /** Pobiera kategorie używane przy obsłudze zgłaszania wydarzeń i moderacji. */
     fun findAllCategories(): List<ViewReportCategory> =
         dsl.fetch(
             """
@@ -29,6 +31,7 @@ class ReportReadRepository(
             )
         }
 
+    /** Pobiera zestawienie zgłoszeń i decyzji dostępne w tym punkcie odczytu. */
     fun findAll(status: ReportStatus?): List<ViewReport> {
         val reports = if (status == null) {
             dsl.fetch("SELECT $reportFields $reportTables ORDER BY r.id DESC")
@@ -38,6 +41,11 @@ class ReportReadRepository(
         return reports.map { it.toViewReport() }
     }
 
+    /**
+     * Odczytuje zgłoszenie wraz z powiązanym wydarzeniem i ewentualną decyzją moderatora.
+     *
+     * @param reportId identyfikator zgłoszenia.
+     */
     fun findDetails(reportId: Long): ViewReportDetails? {
         // Read the status and decision history from the same PostgreSQL snapshot.
         val rows = dsl.fetch(
@@ -58,6 +66,7 @@ class ReportReadRepository(
         return ViewReportDetails(report, decisions)
     }
 
+    /** Odwzorowuje zapisane zgłoszenie na widok odczytu. */
     private fun Record.toViewReport() = ViewReport(
         id = get("id", Long::class.javaObjectType)!!,
         description = get("description", String::class.java)!!,
@@ -69,6 +78,7 @@ class ReportReadRepository(
         userId = get("user_id", Long::class.javaObjectType)!!,
     )
 
+    /** Odwzorowuje decyzję moderatora z wiersza bazy na odpowiedź API. */
     private fun Record.toViewDecision(): ViewReportDecision? {
         val id = get("decision_id", Long::class.javaObjectType) ?: return null
         return ViewReportDecision(
@@ -82,6 +92,7 @@ class ReportReadRepository(
         )
     }
 
+    /** Przechowuje deklaracje powiązane z typem [ReportReadRepository]. */
     private companion object {
         val reportFields = """
             r.id, r.description, r.event_id, e.name AS event_name, r.category_id, c.report_type AS category_name,

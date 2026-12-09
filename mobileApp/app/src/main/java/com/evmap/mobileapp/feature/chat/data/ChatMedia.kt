@@ -23,8 +23,16 @@ import java.io.InputStream
 import java.util.UUID
 import javax.inject.Inject
 
-enum class ChatMediaKind { IMAGE, FILE, VOICE }
+/** Rodzaje załączników obsługiwane przez rozmowę. */
+enum class ChatMediaKind {
+    /** Rozróżnia zdjęcie od innych rodzajów załączników. */
+    IMAGE,
+/** Rozróżnia zwykły plik od zdjęcia i wiadomości głosowej. */
+FILE,
+/** Rozróżnia nagranie głosowe do odtworzenia w rozmowie. */
+VOICE }
 
+/** Lokalny załącznik przygotowany do wysłania wraz z informacją o jego rodzaju i rozmiarze. */
 data class ChatMediaDraft(
     val file: File,
     val name: String,
@@ -34,9 +42,11 @@ data class ChatMediaDraft(
     val clientId: String = UUID.randomUUID().toString(),
 )
 
+/** Przygotowuje, buforuje i zapisuje lokalne pliki oraz uruchamia nagrywanie dla czatu. */
 class ChatMedia @Inject constructor(@ApplicationContext private val context: Context) {
     private val resolver = context.contentResolver
 
+    /** Przygotowuje lokalną kopię załącznika zgodną z wymaganiami przesyłania. */
     suspend fun prepare(uri: Uri, kind: ChatMediaKind): ChatMediaDraft = withContext(Dispatchers.IO) {
         val contentType = resolver.getType(uri) ?: "application/octet-stream"
         require(kind != ChatMediaKind.IMAGE || contentType in setOf("image/jpeg", "image/png", "image/webp")) {
@@ -56,11 +66,15 @@ class ChatMedia @Inject constructor(@ApplicationContext private val context: Con
         }
     }
 
+    /** Tworzy część żądania multipart z przygotowanego pliku. */
     fun multipart(media: ChatMediaDraft, progress: (Int) -> Unit): MultipartBody.Part {
         val size = media.file.length()
         val body = object : RequestBody() {
+            /** Zwraca typ MIME przesyłanej treści. */
             override fun contentType() = media.contentType.toMediaType()
+            /** Zwraca liczbę bajtów przesyłanej treści. */
             override fun contentLength() = size
+            /** Zapisuje zawartość przygotowanego pliku w strumieniu żądania. */
             override fun writeTo(sink: BufferedSink) {
                 var written = 0L
                 var reported = -1
@@ -83,6 +97,7 @@ class ChatMedia @Inject constructor(@ApplicationContext private val context: Con
         return MultipartBody.Part.createFormData("file", media.name, body)
     }
 
+    /** Kopiuje plik do wskazanego miejsca zapisu. */
     suspend fun saveFile(body: ResponseBody, uri: Uri) = withContext(Dispatchers.IO) {
         body.use { response ->
             requireNotNull(resolver.openOutputStream(uri, "wt")) { "Could not open the destination file." }.use { output ->
@@ -91,6 +106,7 @@ class ChatMedia @Inject constructor(@ApplicationContext private val context: Con
         }
     }
 
+    /** Umieszcza nagranie pobrane z rozmowy w lokalnej pamięci podręcznej. */
     suspend fun cacheVoice(body: ResponseBody): File = withContext(Dispatchers.IO) {
         val target = tempFile(".m4a")
         try {
@@ -102,6 +118,7 @@ class ChatMedia @Inject constructor(@ApplicationContext private val context: Con
         }
     }
 
+    /** Rozpoczyna nagrywanie wiadomości głosowej do pliku tymczasowego. */
     @Suppress("DEPRECATION")
     fun startRecording(onLimit: () -> Unit): ChatRecording {
         val target = tempFile(".m4a")
@@ -126,8 +143,10 @@ class ChatMedia @Inject constructor(@ApplicationContext private val context: Con
         }
     }
 
+    /** Tworzy tymczasową ścieżkę przechowania przetwarzanego pliku. */
     private fun tempFile(suffix: String): File = File.createTempFile("chat-", suffix, context.cacheDir)
 
+    /** Kopiuje zawartość strumienia, przestrzegając limitu rozmiaru załącznika. */
     private suspend fun copyBounded(input: InputStream, target: File) {
         target.outputStream().use { output ->
             val buffer = ByteArray(8192)
@@ -144,14 +163,17 @@ class ChatMedia @Inject constructor(@ApplicationContext private val context: Con
         }
     }
 
+    /** Przechowuje deklaracje powiązane z typem [ChatMedia]. */
     private companion object {
         const val MAX_BYTES = 5 * 1024 * 1024
     }
 }
 
+/** Uchwyt rozpoczętego nagrywania głosu, które można zakończyć lub anulować. */
 class ChatRecording(private val recorder: MediaRecorder, private val file: File, private val startedAt: Long) {
     val elapsedMs: Long get() = SystemClock.elapsedRealtime() - startedAt
 
+    /** Zamyka nagrywanie i zwraca plik przygotowany jako wiadomość głosowa. */
     fun finish(): ChatMediaDraft {
         try {
             recorder.stop()
@@ -165,6 +187,7 @@ class ChatRecording(private val recorder: MediaRecorder, private val file: File,
         }
     }
 
+    /** Przerywa nagrywanie i usuwa jego plik roboczy. */
     fun cancel() {
         recorder.release()
         file.delete()

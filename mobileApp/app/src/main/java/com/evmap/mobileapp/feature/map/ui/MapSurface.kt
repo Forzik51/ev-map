@@ -48,8 +48,21 @@ private const val CLUSTERS_SOURCE = "evmap-clusters"
 private const val LOCATION_SOURCE = "evmap-location"
 private const val CLUSTER_LABELS = "evmap-cluster-labels"
 
-internal enum class MapStyleStatus { LOADING, READY, ERROR }
+/** Stan wczytywania stylu, od którego zależy dostępność mapy. */
+internal enum class MapStyleStatus {
+    /** Oznacza, że styl mapy jest w trakcie ładowania. */
+    LOADING,
+/** Oznacza gotowy styl mapy, na którym można wyświetlić warstwy. */
+READY,
+/** Oznacza błąd wczytania stylu mapy. */
+ERROR }
 
+/**
+ * Zarządza natywnym widokiem MapLibre, warstwami, kamerą i zdarzeniami dotyku.
+ *
+ * @param onViewport akcja przekazująca pozycję kamery i widoczny obszar.
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @Composable
 internal fun MapSurface(
     initialCamera: MapCameraUi,
@@ -193,6 +206,7 @@ internal fun MapSurface(
     LaunchedEffect(map,selectedGeometry) {
         if(map!=null && selectedGeometry!=null) runCatching {
             val points=mutableListOf<LatLng>()
+            /** Zbiera współrzędne z zagnieżdżonych tablic geometrii. */
             fun collect(value: org.json.JSONArray) { if(value.length()>0 && value.opt(0) is Number) { points.add(LatLng(value.getDouble(1),value.getDouble(0))) } else for(i in 0 until value.length()) collect(value.getJSONArray(i)) }
             collect(org.json.JSONObject(selectedGeometry).getJSONArray("coordinates"))
             if(points.size==1) map?.animateCamera(CameraUpdateFactory.newLatLngZoom(points.first(),14.0))
@@ -202,6 +216,11 @@ internal fun MapSurface(
     AndroidView(factory = { view }, modifier = modifier)
 }
 
+/**
+ * Odczytuje kamerę i granice widoczne w MapLibre oraz przekazuje ich migawkę.
+ *
+ * @param onViewport akcja przekazująca pozycję kamery i widoczny obszar.
+ */
 private fun MapLibreMap.reportViewport(onViewport: (MapCameraUi, MapViewport) -> Unit) {
     val position = cameraPosition
     val center = position.target ?: return
@@ -215,6 +234,7 @@ private fun MapLibreMap.reportViewport(onViewport: (MapCameraUi, MapViewport) ->
     )
 }
 
+/** Przekłada polecenie ekranu na animowaną aktualizację kamery MapLibre. */
 private fun MapLibreMap.applyCommand(command: MapCameraCommand, density: Float) {
     val update = when (command) {
         is MapCameraCommand.Center -> with(command.camera) {
@@ -236,6 +256,7 @@ private fun MapLibreMap.applyCommand(command: MapCameraCommand, density: Float) 
     animateCamera(update)
 }
 
+/** Rejestruje źródła i warstwy dla znaczników, klastrów i pozycji urządzenia. */
 private fun Style.addMapLayers() {
     for (id in listOf(EVENTS_SOURCE, CLUSTERS_SOURCE, LOCATION_SOURCE)) {
         addSource(GeoJsonSource(id, FeatureCollection.fromFeatures(emptyList<Feature>())))
@@ -255,6 +276,7 @@ private fun Style.addMapLayers() {
     ))
 }
 
+/** Aktualizuje elementy prezentacji mapy. */
 private fun Style.render(pins: List<MapPinUi>, clusters: List<MapClusterDto>, location: DeviceLocation?) {
     getSourceAs<GeoJsonSource>(EVENTS_SOURCE)?.setGeoJson(FeatureCollection.fromFeatures(pins.map {
         Feature.fromGeometry(Point.fromLngLat(it.lng, it.lat)).apply { addStringProperty("eventId", it.id) }

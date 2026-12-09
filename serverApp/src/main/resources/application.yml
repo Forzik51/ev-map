@@ -31,6 +31,12 @@ spring:
 app:
   minimum-client-version: ${APP_MIN_CLIENT_VERSION:0}
   security:
+    auth-limits:
+      login-ip-limit: ${AUTH_LOGIN_IP_LIMIT:60}
+      login-account-limit: ${AUTH_LOGIN_ACCOUNT_LIMIT:10}
+      login-window-seconds: ${AUTH_LOGIN_WINDOW_SECONDS:300}
+      registration-ip-limit: ${AUTH_REGISTRATION_IP_LIMIT:10}
+      registration-window-seconds: ${AUTH_REGISTRATION_WINDOW_SECONDS:3600}
     jwt:
       issuer: ${APP_JWT_ISSUER:evmap}
       secret: ${APP_JWT_SECRET:}

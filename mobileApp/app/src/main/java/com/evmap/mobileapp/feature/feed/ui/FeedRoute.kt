@@ -40,6 +40,11 @@ import core.ui.components.AppBottomBar
 import core.ui.model.FeedItemUi
 import feature.events.ui.components.EventCard
 
+/**
+ * Łączy ekran strumienia ze stronicowanymi danymi i nawigacją.
+ *
+ * @param onNavigate akcja przejścia do wskazanej trasy.
+ */
 @Composable
 fun FeedRoute(
     currentRoute: String?,
@@ -68,6 +73,11 @@ fun FeedRoute(
     }
 }
 
+/**
+ * Przedstawia elementy strumienia i stany odświeżania lub doczytywania strony.
+ *
+ * @param modifier modyfikator przekazany do głównego elementu Compose.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FeedEvents(
@@ -137,6 +147,11 @@ internal fun FeedEvents(
     }
 }
 
+/**
+ * Pokazuje błąd wczytania strumienia i akcję ponowienia.
+ *
+ * @param onRetry akcja ponowienia nieudanego pobrania.
+ */
 @Composable
 private fun FeedLoadError(error: Throwable, onRetry: () -> Unit) {
     val message = remember(error) { error.eventError() }

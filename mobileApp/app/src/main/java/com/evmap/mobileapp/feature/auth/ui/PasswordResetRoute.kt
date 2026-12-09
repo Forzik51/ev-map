@@ -24,6 +24,11 @@ import core.ui.components.PrimaryButton
 import feature.auth.ui.ForgotPasswordScreen
 import feature.auth.ui.NewPasswordScreen
 
+/**
+ * Dobiera ekran do bieżącego etapu odzyskiwania hasła.
+ *
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ */
 @Composable
 fun PasswordResetRoute(onBack: () -> Unit, onLogin: () -> Unit, viewModel: PasswordResetViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
@@ -62,6 +67,11 @@ fun PasswordResetRoute(onBack: () -> Unit, onLogin: () -> Unit, viewModel: Passw
     }
 }
 
+/**
+ * Odczytuje kod odzyskiwania i prezentuje czas do ponownego wysłania.
+ *
+ * @param onBack akcja powrotu do poprzedniego ekranu.
+ */
 @Composable
 private fun VerifyPasswordCodeScreen(
     state: PasswordResetUiState, onCodeChange: (String) -> Unit, onVerify: () -> Unit, onResend: () -> Unit, onBack: () -> Unit,

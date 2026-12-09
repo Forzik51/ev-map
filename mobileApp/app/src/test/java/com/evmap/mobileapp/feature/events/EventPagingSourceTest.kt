@@ -13,7 +13,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
+/** Grupuje scenariusze testowe dotyczące wydarzeń, formularza i galerii. */
 class EventPagingSourceTest {
+    /** Sprawdza stały rozmiar strony podczas odświeżania i doczytywania. */
     @Test
     fun `refresh and append use the same page size even with a larger refresh request`() = runTest {
         val requests = mutableListOf<Pair<Int, Int>>()
@@ -32,6 +34,7 @@ class EventPagingSourceTest {
         assertNull(second.nextKey)
     }
 
+    /** Sprawdza pomijanie powtarzających się identyfikatorów i odświeżanie od pierwszej strony. */
     @Test
     fun `feed skips overlapping IDs and refreshes from page zero after an append`() = runTest {
         val requests = mutableListOf<Pair<Int, Int>>()
@@ -60,6 +63,7 @@ class EventPagingSourceTest {
         assertNull(source.getRefreshKey(state))
     }
 
+    /** Sprawdza zakończenie paginacji pustego strumienia po pierwszej stronie. */
     @Test
     fun `empty feed ends pagination at the first page`() = runTest {
         val source = EventPagingSource(startFromFirstPage = true) { page, size ->

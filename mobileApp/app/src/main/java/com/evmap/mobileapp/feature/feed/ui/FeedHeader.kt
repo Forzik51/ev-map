@@ -14,6 +14,12 @@ import com.evmap.mobileapp.core.data.dto.EventCategoryDto
 import core.designsystem.Spacing
 import core.ui.components.*
 
+/**
+ * Wyświetla nagłówek strumienia z wejściem do wyszukiwania i katalogu.
+ *
+ * @param query tekst wyszukiwania.
+ * @param onQueryChange akcja przekazująca nowy tekst wyszukiwania.
+ */
 @Composable
 internal fun FeedHeader(
     query: String,

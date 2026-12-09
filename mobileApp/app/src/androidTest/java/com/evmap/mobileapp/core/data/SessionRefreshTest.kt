@@ -26,11 +26,13 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
+/** Sprawdza zachowanie sesji przy odświeżaniu tokenów i zmianie konta. */
 class SessionRefreshTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val store = testTokenStore(context)
     private val account = AuthResponse("test-access", "test-refresh", expiresInSeconds = 3600, userId = 1, username = "test")
 
+    /** Sprawdza zachowanie sesji przy usterce przejściowej i jej usunięcie po odmowie odświeżenia. */
     @Test fun temporaryFailureKeepsSessionAndUnauthorizedRefreshClearsIt() {
         val previous = store.session()
         try {
@@ -51,6 +53,7 @@ class SessionRefreshTest {
         }
     }
 
+    /** Sprawdza, że spóźnione odświeżenie nie przywraca zamkniętej sesji ani nie nadpisuje nowego zalogowania. */
     @Test fun lateRefreshCannotRestoreLoggedOutSessionOrOverwriteNewLogin() {
         val started = CountDownLatch(1)
         val complete = CountDownLatch(1)
@@ -88,11 +91,13 @@ class SessionRefreshTest {
         }
     }
 
+    /** Buduje żądanie, które w teście ma zostać odrzucone przez serwer. */
     private fun rejectedRequest(): Response = OkHttpClient.Builder()
         .addInterceptor(AuthHeaderInterceptor(store))
         .addInterceptor { chain -> response(chain.request(), 401, "{}") }
         .build().newCall(Request.Builder().url("https://example.invalid/api/events").build()).execute()
 
+    /** Udostępnia mechanizm automatycznego odświeżania sesji dla klienta OkHttp. */
     private fun authenticator(reply: (String) -> Pair<Int, String>): TokenRefreshAuthenticator {
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
@@ -106,6 +111,7 @@ class SessionRefreshTest {
         return TokenRefreshAuthenticator(store, api)
     }
 
+    /** Buduje odpowiedź HTTP potrzebną do testowanego przypadku. */
     private fun response(request: Request, status: Int, json: String): Response = Response.Builder()
         .request(request).protocol(Protocol.HTTP_1_1).code(status).message("Fixture")
         .body(json.toResponseBody("application/json".toMediaType())).build()

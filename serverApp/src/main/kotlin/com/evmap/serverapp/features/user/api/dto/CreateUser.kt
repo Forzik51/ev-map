@@ -8,6 +8,13 @@ import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.time.LocalDate
 
+/**
+ * Dane rejestracji obejmujące dane konta i opcjonalne pola kontaktowe.
+ *
+ * @property email adres poczty elektronicznej konta.
+ * @property username nazwa użytkownika.
+ * @property password hasło konta przekazywane przy rejestracji.
+ */
 data class CreateUser(
     @field:NotBlank
     @field:Size(max = 20)

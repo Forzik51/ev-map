@@ -11,12 +11,26 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.time.OffsetDateTime
 
+/** Udostępnia operacje wyszukiwania osób i wydarzeń przez API HTTP. */
 @RestController
 @RequestMapping("/api/search")
 class SearchController(
     private val searchService: SearchService,
     private val currentUserProvider: CurrentUserProvider,
 ) {
+    /**
+     * Pobiera wyniki wyszukiwania osób i wydarzeń pasujące do zapytania i obsługiwanych filtrów.
+     *
+     * @param query tekst wyszukiwania.
+     * @param lat szerokość geograficzna w stopniach.
+     * @param lng długość geograficzna w stopniach.
+     * @param distanceKm ograniczenie odległości w kilometrach.
+     * @param ratingFrom dolna granica ocen uwzględnianych w wynikach, jeśli podano.
+     * @param ratingTo górna granica ocen uwzględnianych w wynikach, jeśli podano.
+     * @param categoryIds identyfikatory kategorii używane do filtrowania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     * @param tags tagi przekazane jako kryteria dopasowania lub dane zapisu.
+     */
     @GetMapping
     fun search(
         @RequestParam query: String,
@@ -52,6 +66,12 @@ class SearchController(
             tags = tags.orEmpty(),
         )
 
+    /**
+     * Pobiera propozycje uzupełnienia zapytania wyszukiwania.
+     *
+     * @param query tekst wyszukiwania.
+     * @param limit maksymalna liczba zwracanych elementów.
+     */
     @GetMapping("/suggestions")
     fun suggestions(
         @RequestParam query: String,
@@ -59,6 +79,11 @@ class SearchController(
     ): List<ViewSearchSuggestion> =
         searchService.suggestions(query, limit)
 
+    /**
+     * Pobiera popularne frazy dostępne przed wpisaniem zapytania.
+     *
+     * @param limit maksymalna liczba zwracanych elementów.
+     */
     @GetMapping("/popular")
     fun popular(
         @RequestParam(required = false) limit: Int?,

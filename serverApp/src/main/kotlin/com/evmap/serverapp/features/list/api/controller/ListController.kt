@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
+/** Udostępnia operacje prywatnych list zapisanych wydarzeń przez API HTTP. */
 @RestController
 @RequestMapping("/api/lists")
 class ListController(
@@ -42,32 +43,63 @@ class ListController(
     private val listRepository: ListRepositoryPort,
     private val currentUserProvider: CurrentUserProvider,
 ) {
+    /**
+     * Zakłada listę należącą do bieżącego użytkownika.
+     *
+     * @return identyfikator utworzonej listy.
+     */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun create(@Valid @RequestBody dto: CreateList): Long =
         createList.handle(dto, currentUserProvider.get().id)
 
+    /** Udostępnia zestawienie wszystkich list wyłącznie po sprawdzeniu roli administratora. */
     @GetMapping
-    fun getAll(): List<ViewList> = getAllLists.handle()
+    fun getAll(): List<ViewList> {
+        currentUserProvider.requireAdmin()
+        return getAllLists.handle()
+    }
 
+    /**
+     * Pobiera kolekcję list i przypisanych wydarzeń powiązaną ze wskazanym użytkownikiem.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @GetMapping("/users/{userId}")
     fun getAllByUser(@PathVariable userId: Long): List<ViewList> {
         currentUserProvider.requireSelfOrAdmin(userId)
         return getAllListsByUser.handle(userId)
     }
 
+    /** Pobiera listy należące do zalogowanego użytkownika. */
     @GetMapping("/me")
     fun getMine(): List<ViewList> = getAllListsByUser.handle(currentUserProvider.get().id)
 
+    /**
+     * Sprawdza uprawnienia do listy i zwraca jej podsumowanie z wydarzeniami.
+     *
+     * @param listId identyfikator zapisanej listy.
+     */
     @GetMapping("/{listId}")
     fun getDetails(@PathVariable listId: Long): ViewSavedList = getSavedList.handle(listId)
 
+    /**
+     * Sprawdza uprawnienia do prywatnej listy i zwraca przypisane wydarzenia.
+     *
+     * @param listId identyfikator zapisanej listy.
+     */
     @GetMapping("/{listId}/events")
     fun getEvents(@PathVariable listId: Long): List<Long> {
         requireListOwnerOrAdmin(listId)
         return getEventsFromList.handle(listId)
     }
 
+    /**
+     * Dodaje wydarzenie do zapisanej listy.
+     *
+     * @param listId identyfikator zapisanej listy.
+     * @param eventId identyfikator wydarzenia.
+     */
     @PostMapping("/{listId}/events/{eventId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun addEvent(@PathVariable listId: Long, @PathVariable eventId: Long) {
@@ -75,6 +107,12 @@ class ListController(
         addEventToList.handle(listId, eventId)
     }
 
+    /**
+     * Usuwa powiązanie wydarzenia z prywatną listą.
+     *
+     * @param listId identyfikator zapisanej listy.
+     * @param eventId identyfikator wydarzenia.
+     */
     @DeleteMapping("/{listId}/events/{eventId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun removeEvent(@PathVariable listId: Long, @PathVariable eventId: Long) {
@@ -82,6 +120,11 @@ class ListController(
         removeEventFromList.handle(listId, eventId)
     }
 
+    /**
+     * Zmienia nazwę wskazanego zasobu listy.
+     *
+     * @param listId identyfikator zapisanej listy.
+     */
     @PatchMapping("/{listId}/name")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun rename(@PathVariable listId: Long, @RequestParam name: String) {
@@ -89,6 +132,11 @@ class ListController(
         changeListName.handle(listId, name)
     }
 
+    /**
+     * Usuwa prywatną listę po sprawdzeniu właściciela lub roli administratora.
+     *
+     * @param listId identyfikator zapisanej listy.
+     */
     @DeleteMapping("/{listId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun delete(@PathVariable listId: Long) {
@@ -96,6 +144,11 @@ class ListController(
         deleteList.handle(listId)
     }
 
+    /**
+     * Sprawdza, czy bieżący użytkownik jest właścicielem listy albo administratorem.
+     *
+     * @param listId identyfikator zapisanej listy.
+     */
     private fun requireListOwnerOrAdmin(listId: Long) {
         val currentUser = currentUserProvider.get()
         if (!currentUser.isAdmin && !listRepository.isOwner(listId, currentUser.id)) {

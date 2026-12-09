@@ -8,9 +8,16 @@ import feature.events.EventsFeature
 import feature.explore.ExploreFeature
 import feature.saved.SavedFeature
 
+/** Rejestruje trasy Androida dla strumienia wydarzeń i wiąże je z ekranami. */
 object FeedFeature : FeatureEntry {
     override val route = "feed"
 
+    /**
+     * Dodaje miejsca docelowe modułu do przekazanego grafu nawigacji.
+     *
+     * @param onNavigateToRoute akcja otwarcia trasy przekazanej przez moduł.
+     * @param onNavigateUp akcja powrotu w grafie nawigacji.
+     */
     override fun registerGraph(
         navGraphBuilder: NavGraphBuilder,
         onNavigateToRoute: (String) -> Unit,

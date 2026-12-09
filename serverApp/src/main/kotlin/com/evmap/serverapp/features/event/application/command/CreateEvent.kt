@@ -12,8 +12,14 @@ import org.springframework.web.server.ResponseStatusException
 import org.springframework.http.HttpStatus
 import java.security.MessageDigest
 
+/** Przypadek użycia warstwy aplikacji. Tworzy wydarzenie na podstawie zweryfikowanych danych formularza. */
 @Service
 class CreateEvent(private val repo: EventRepositoryPort, private val dsl: DSLContext, private val json: ObjectMapper) {
+    /**
+     * Tworzy wydarzenie na podstawie zweryfikowanych danych formularza.
+     *
+     * @param userId identyfikator konta użytkownika.
+     */
     @Transactional
     fun handle(dto: CreateEventRequest, userId: Long): Long {
         val event = dto.toEvent(userId)

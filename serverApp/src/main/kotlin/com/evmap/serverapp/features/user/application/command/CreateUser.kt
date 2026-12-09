@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 
+/** Przypadek użycia warstwy aplikacji. Tworzy konto na podstawie zweryfikowanych danych rejestracji. */
 @Service
 class CreateUser(
     private val repo: UserRepositoryPort,
@@ -16,6 +17,7 @@ class CreateUser(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
+    /** Tworzy konto na podstawie zweryfikowanych danych rejestracji. */
     fun handle(dto: CreateUserRequest): Long {
         val userId = repo.save(
             User(

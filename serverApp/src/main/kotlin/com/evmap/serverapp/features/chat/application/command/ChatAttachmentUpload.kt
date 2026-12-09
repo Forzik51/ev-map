@@ -3,6 +3,7 @@ package com.evmap.serverapp.features.chat.application.command
 import com.evmap.serverapp.features.chat.domian.ChatAttachment
 import org.springframework.web.multipart.MultipartFile
 
+/** Sprawdza i zamienia przesłany plik na domenowy załącznik rozmowy. */
 internal fun chatAttachment(file: MultipartFile, kind: String, durationMs: Long?): ChatAttachment {
     require(!file.isEmpty && file.size <= 5L * 1024 * 1024) { "Choose a non-empty file up to 5 MB" }
     require(durationMs == null || kind == "VOICE" && durationMs > 0) { "Invalid audio duration" }
@@ -26,4 +27,5 @@ internal fun chatAttachment(file: MultipartFile, kind: String, durationMs: Long?
     return ChatAttachment(kind, name, contentType, bytes, durationMs)
 }
 
+/** Przygotowuje wariant nazwy załącznika zgodny z ASCII na potrzeby nagłówka HTTP. */
 private fun ByteArray.ascii(start: Int, length: Int) = String(this, start, length, Charsets.US_ASCII)
