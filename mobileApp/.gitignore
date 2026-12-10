@@ -5,3 +5,4 @@
 /.idea/*
 /build
 local.properties
+/tmp/

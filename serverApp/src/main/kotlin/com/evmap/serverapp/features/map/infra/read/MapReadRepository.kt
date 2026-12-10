@@ -18,7 +18,7 @@ class MapReadRepository(
     private val dsl: DSLContext,
 ) {
     /**
-     * Wyszukuje wydarzenia w promieniu od wskazanego punktu, obliczając odległość od pełnej geometrii miejsca.
+     * Wyszukuje wydarzenia w promieniu i oblicza odległość od pełnej geometrii raz dla każdej lokalizacji.
      *
      * @param lat szerokość geograficzna w stopniach.
      * @param lng długość geograficzna w stopniach.
@@ -41,35 +41,37 @@ class MapReadRepository(
         limit: Int,
         tags: List<String> = emptyList(),
     ): List<ViewMapEventItem> {
-        val selectBindings = mutableListOf<Any>(lng, lat)
         val conditions = mutableListOf<String>()
-        val conditionBindings = mutableListOf<Any>()
+        val bindings = mutableListOf<Any>(lng, lat, lng, lat, radiusMeters)
+        addCommonFilters(conditions, bindings, categoryIds, locationCategoryIds, startsFrom, startsTo, onlyActive, tags)
 
-        conditions += """
-            ST_DWithin(
-                l.shape::geography,
-                ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography,
-                ?
+        // Materializacja zapobiega ponownemu obliczaniu odległości po połączeniu z wydarzeniami.
+        val nearbyLocations = """
+            WITH nearby_locations AS MATERIALIZED (
+                SELECT l.id,
+                       ST_Distance(
+                           l.shape::geography,
+                           ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography
+                       ) AS distance_meters
+                FROM location l
+                WHERE ST_DWithin(
+                    l.shape::geography,
+                    ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography,
+                    ?
+                )
             )
         """.trimIndent()
-        conditionBindings += lng
-        conditionBindings += lat
-        conditionBindings += radiusMeters
-        addCommonFilters(conditions, conditionBindings, categoryIds, locationCategoryIds, startsFrom, startsTo, onlyActive, tags)
-
         val sql = eventItemSql(
-            distanceExpression = """
-                ST_Distance(
-                    l.shape::geography,
-                    ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography
-                )
+            distanceExpression = "nearby.distance_meters",
+            locationJoin = """
+                JOIN nearby_locations nearby ON nearby.id = e.location_id
+                JOIN location l ON l.id = nearby.id
             """.trimIndent(),
             conditions = conditions,
             having = emptyList(),
             orderBy = orderBy(sort, includeDistance = true, includeRelevance = false),
         )
-
-        return toViewItems(dsl.fetch(sql, *(selectBindings + conditionBindings + limit).toTypedArray()))
+        return toViewItems(dsl.fetch("$nearbyLocations\n$sql", *(bindings + limit).toTypedArray()))
     }
 
     /**
@@ -370,9 +372,10 @@ class MapReadRepository(
         conditions: List<String>,
         having: List<String>,
         orderBy: String,
+        locationJoin: String = "JOIN location l ON l.id = e.location_id",
     ): String {
         // Aggregate ratings once, without grouping every candidate by its potentially large geometry.
-        val filters = conditions + having
+        val filters = (conditions + having).ifEmpty { listOf("TRUE") }
         return """
             SELECT e.id AS event_id,
                    e.name AS event_name,
@@ -385,7 +388,7 @@ class MapReadRepository(
                    COALESCE(r.rating_avg, 0)::double precision AS rating_avg,
                    COALESCE(r.ratings_count, 0)::int AS ratings_count
             FROM event e
-            JOIN location l ON l.id = e.location_id
+            $locationJoin
             LEFT JOIN (
                 SELECT event_id, AVG(rating) AS rating_avg, COUNT(*) AS ratings_count
                 FROM rating GROUP BY event_id
