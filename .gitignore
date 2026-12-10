@@ -10,6 +10,8 @@ mobileApp/signing/local/
 storage/
 deploy/lightsail/local/
 
+/.github/
+/.idea/
 /tmp/
 __pycache__/
 *.py[cod]
